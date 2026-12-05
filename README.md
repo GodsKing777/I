@@ -16,7 +16,7 @@ The Hobby tier is enough. Import this repository and deploy it as it is. There i
 4. Add environment variables before the first deploy:
    - `XAI_API_KEY` (required). Create the key in the xAI console. Paste it only into Vercel. Do not put it in a file, a commit, or the page.
    - Optional caps, if you want different limits than the defaults below. The names are `XAI_MODEL`, `XAI_REASONING_EFFORT`, `XAI_MAX_TOKENS`, `XAI_MAX_HISTORY`, `XAI_MAX_INPUT_CHARS`, `XAI_RATE_PER_MINUTE`, `XAI_RATE_PER_DAY`, `XAI_DAILY_CAP`, `XAI_TIMEOUT_MS`, and `ALLOWED_ORIGINS`.
-5. Deploy. Open the deployment URL. You should see the line on the black ground, the opening sentence, and a place to speak. Send a short message and wait for a reply.
+5. Deploy. Open the deployment URL. You should see only the line on the black ground. Tap it, or start typing, then send a short message and wait for a reply.
 6. In the xAI console, set a hard spend limit as well. The function caps each running instance. A limit at xAI is what stops a bill if several instances are up at once.
 
 If `XAI_API_KEY` is missing, or xAI does not answer, the line says so in the talk. Nothing the visitor wrote is stored or written to the logs.
