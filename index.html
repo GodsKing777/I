@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#131210">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="I">
+  <title>I</title>
+  <style>
+    @font-face { font-family: "Source Sans Pro"; src: url("SourceSansPro-Light.ttf") format("truetype"); font-weight: 300; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Source Sans Pro"; src: url("SourceSansPro-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Source Sans Pro"; src: url("SourceSansPro-Semibold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+
+    :root {
+      --white: #FFFFFF;
+      --glow: 0 0 4px rgba(255,255,255,0.9), 0 0 12px rgba(255,255,255,0.5);
+      --ink: #131210;
+      --paper: #E8E8E8;
+      --dust: #8C8C8C;
+      --sans: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --stage-h: clamp(250px, 40dvh, 370px);
+      --stage-open: clamp(300px, 50dvh, 470px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background-color: var(--ink);
+      color: var(--paper);
+      font-family: var(--sans);
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    body {
+      background-image: url("texture.jpg");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 30%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.5) 100%);
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; appearance: none; }
+    button:focus-visible { outline: 1px solid var(--white); outline-offset: 3px; }
+
+    .app {
+      height: 100dvh;
+      height: 100svh;
+      max-width: 420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: calc(8px + var(--safe-top)) 22px calc(10px + var(--safe-bottom));
+      position: relative;
+    }
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: 32px;
+    }
+    .zero {
+      font-weight: 300;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      color: var(--white);
+      text-shadow: var(--glow);
+      line-height: 1;
+    }
+
+    .stage {
+      flex: 0 0 var(--stage-h);
+      position: relative;
+      margin: 0 -22px;
+      transition: flex-basis 0.9s cubic-bezier(.4,0,.2,1);
+    }
+    .app.rest .stage { flex-basis: var(--stage-open); }
+    #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); }
+    .cap {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      color: var(--dust);
+      transition: opacity 0.4s ease;
+    }
+    .cap.swap { opacity: 0; }
+
+    .log {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      margin-top: 8px;
+      padding-top: 10px;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 22px, #000 64px);
+      mask-image: linear-gradient(180deg, transparent 0, transparent 22px, #000 64px);
+    }
+    .log::-webkit-scrollbar { display: none; }
+    .thread { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 10px; }
+    .app.rest .thread { align-items: center; padding-top: 4px; }
+
+    .open { text-align: center; padding: 0 8px; }
+    .open p { font-weight: 300; font-size: 24px; line-height: 1.35; color: var(--paper); }
+    .open small {
+      display: block;
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.03em;
+      color: var(--dust);
+    }
+
+    .msg { max-width: 100%; transition: opacity 0.5s ease; }
+    .msg.old { opacity: 0.5; }
+    .msg.person {
+      align-self: flex-start;
+      background: rgba(232,232,232,0.05);
+      border-radius: 16px 16px 16px 4px;
+      padding: 9px 14px 10px;
+      max-width: 92%;
+    }
+    .msg.person .who { font-size: 11px; font-weight: 300; letter-spacing: 0.1em; color: var(--dust); margin-bottom: 3px; }
+    .msg .text { font-size: 16px; line-height: 1.45; color: var(--paper); }
+    .msg.i { padding-left: 16px; position: relative; }
+    .msg.i::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 3px; bottom: 3px;
+      width: 2px;
+      border-radius: 2px;
+      background: var(--white);
+      box-shadow: var(--glow);
+    }
+    .stay { font-size: 13px; font-weight: 300; letter-spacing: 0.08em; color: var(--dust); text-align: center; padding: 2px 0 0; }
+
+    .msg, .open, .stay { animation: rise 0.5s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.old { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .msg, .open, .stay { animation: none; } .stage { transition: none; } }
+    html.shot .msg, html.shot .open, html.shot .stay, html.shot .stage { animation: none; transition: none; }
+
+    footer { flex: 0 0 auto; padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .scenes {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      margin: 0 -22px;
+      padding: 0 22px;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    }
+    .scenes::-webkit-scrollbar { display: none; }
+    .scenes button {
+      flex: 0 0 auto;
+      color: var(--dust);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 0 11px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .scenes button span { border-bottom: 1px solid transparent; padding-bottom: 4px; }
+    .scenes button[aria-current="true"] { color: var(--white); text-shadow: var(--glow); }
+    .scenes button[aria-current="true"] span { border-bottom-color: var(--white); }
+    .controls { display: flex; justify-content: space-between; align-items: center; }
+    .controls button, .hint { color: var(--dust); font-size: 13px; font-weight: 300; letter-spacing: 0.04em; min-height: 40px; padding: 6px 0; }
+    .controls button:hover, .scenes button:hover { color: var(--paper); }
+    .hint { pointer-events: none; display: flex; align-items: center; }
+
+    @media (min-width: 800px) {
+      .app { max-width: 480px; }
+      body { display: flex; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app rest" id="app">
+    <header>
+      <div class="zero" aria-label="Neutral state, zero">0</div>
+    </header>
+
+    <section class="stage" id="stage">
+      <canvas id="cv" aria-hidden="true"></canvas>
+      <p class="cap" id="cap">at rest</p>
+    </section>
+
+    <main class="log" id="log" aria-live="polite"></main>
+
+    <footer>
+      <nav class="scenes" id="scenes" aria-label="Recorded talks">
+        <button type="button" data-scene="identity"><span>Whose word</span></button>
+        <button type="button" data-scene="side"><span>Side</span></button>
+        <button type="button" data-scene="parent"><span>Parent</span></button>
+        <button type="button" data-scene="route"><span>Directions</span></button>
+        <button type="button" data-scene="timer"><span>Timer</span></button>
+        <button type="button" data-scene="voice"><span>Voice</span></button>
+        <button type="button" data-scene="reminder"><span>Reminder</span></button>
+        <button type="button" data-scene="money"><span>Money</span></button>
+        <button type="button" data-scene="car"><span>Car fix</span></button>
+      </nav>
+      <div class="controls">
+        <span class="hint" id="hint">tap to begin</span>
+        <button type="button" id="play" aria-pressed="false">play</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ---------- tiny helpers ---------- */
+    var M = 64, K = 10, TAU = Math.PI * 2, PI = Math.PI;
+    var params = new URLSearchParams(window.location.search);
+    var shot = params.get("shot");
+    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+    function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    function sample(f) {
+      var o = new Array(M * 2), j, p;
+      for (j = 0; j < M; j++) { p = f(j / (M - 1)); o[2 * j] = p[0]; o[2 * j + 1] = p[1]; }
+      return o;
+    }
+    function st(f, w, a) { return { pts: sample(f), w: w, a: a }; }
+    function line(x1, y1, x2, y2) { return function (u) { return [lerp(x1, x2, u), lerp(y1, y2, u)]; }; }
+    function ell(cx, cy, rx, ry, a0, a1) { return function (u) { var a = a0 + (a1 - a0) * u; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; }; }
+    function circle(cx, cy, r) { return ell(cx, cy, r, r, -PI / 2, -PI / 2 + TAU); }
+    function poly(pp) {
+      var L = [0], i, T;
+      for (i = 1; i < pp.length; i++) L.push(L[i - 1] + Math.hypot(pp[i][0] - pp[i - 1][0], pp[i][1] - pp[i - 1][1]));
+      T = L[L.length - 1] || 1;
+      return function (u) {
+        var d = u * T, k = 1, q;
+        while (k < L.length - 1 && L[k] < d) k++;
+        q = (d - L[k - 1]) / ((L[k] - L[k - 1]) || 1);
+        return [lerp(pp[k - 1][0], pp[k][0], q), lerp(pp[k - 1][1], pp[k][1], q)];
+      };
+    }
+    function bez(p0, p1, p2, p3) {
+      return function (u) {
+        var v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+        return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+      };
+    }
+    function smooth(pts, n) {
+      var out = [], i, s, t, t2, t3, p0, p1, p2, p3;
+      for (i = 0; i < pts.length - 1; i++) {
+        p0 = pts[Math.max(0, i - 1)]; p1 = pts[i]; p2 = pts[i + 1]; p3 = pts[Math.min(pts.length - 1, i + 2)];
+        for (s = 0; s < n; s++) {
+          t = s / n; t2 = t * t; t3 = t2 * t;
+          out.push([
+            0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+            0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+          ]);
+        }
+      }
+      out.push(pts[pts.length - 1]);
+      return poly(out);
+    }
+    function rrect(cx, cy, hw, hh, r) {
+      var pp = [];
+      function arcp(ax, ay, a0, a1) { for (var i = 0; i <= 6; i++) { var a = a0 + (a1 - a0) * i / 6; pp.push([ax + Math.cos(a) * r, ay + Math.sin(a) * r]); } }
+      pp.push([cx, cy - hh]);
+      arcp(cx + hw - r, cy - hh + r, -PI / 2, 0);
+      arcp(cx + hw - r, cy + hh - r, 0, PI / 2);
+      arcp(cx - hw + r, cy + hh - r, PI / 2, PI);
+      arcp(cx - hw + r, cy - hh + r, PI, 1.5 * PI);
+      pp.push([cx, cy - hh]);
+      return poly(pp);
+    }
+
+    /* ---------- shapes the line can become ----------
+       Every shape is a set of strokes. The first stroke is always the line itself.
+       Extra strokes split out of the line as light. */
+    var routeFn = smooth([[-92, 88], [-40, 90], [-54, 44], [-6, 30], [38, 40], [42, 8], [62, -12]], 10);
+    var forms = {};
+
+    forms.rest = { cap: "at rest", build: function (c) { return [st(line(0, -c.rh, 0, c.rh), 3, 1)]; } };
+
+    forms.between = {
+      cap: "stays a line, between people",
+      build: function (c) {
+        var l = 0.55 + 0.4 * c.sp, r = 0.55 + 0.4 * (1 - c.sp);
+        return [
+          st(line(0, -112, 0, 112), 3, 1),
+          st(circle(-98, -20, 13), 2, l), st(ell(-98, 36, 31, 27, PI, TAU), 2, l),
+          st(circle(98, -20, 13), 2, r), st(ell(98, 36, 31, 27, PI, TAU), 2, r),
+          st(line(-58, 6, -8, 6), 1, 0.3), st(line(8, 6, 58, 6), 1, 0.3)
+        ];
+      },
+      decor: function (d) {
+        var i, ph;
+        for (i = 0; i < 3; i++) {
+          ph = ((d.t * 0.28 + i / 3) % 1);
+          d.dot(lerp(-58, -8, ph), 6, 2.4, Math.sin(ph * PI) * 0.9);
+          ph = ((d.t * 0.28 + i / 3 + 0.5) % 1);
+          d.dot(lerp(58, 8, ph), 6, 2.4, Math.sin(ph * PI) * 0.9);
+        }
+      }
+    };
+
+    forms.balance = {
+      cap: "stays level",
+      build: function (c) {
+        return [
+          st(line(0, -92, 0, 112), 3, 1),
+          st(line(-112, -84, 112, -84), 2.4, 1),
+          st(line(-38, 112, 38, 112), 2.4, 0.8),
+          st(circle(0, -84, 6), 2.2, 1),
+          st(poly([[-142, -12], [-112, -84], [-82, -12]]), 1.2, 0.5),
+          st(poly([[82, -12], [112, -84], [142, -12]]), 1.2, 0.5),
+          st(ell(-112, -12, 30, 20, 0, PI), 2.6, 0.9),
+          st(ell(112, -12, 30, 20, 0, PI), 2.6, 0.9)
+        ];
+      },
+      decor: function (d) {
+        var x = 112 * Math.sin(d.t * 0.9);
+        d.dot(x, -84, 3, 0.95); d.dot(-x, -84, 3, 0.95);
+        d.dot(-112, 0, 3.4, 0.5 + 0.2 * Math.sin(d.t * 1.7));
+        d.dot(112, 0, 3.4, 0.5 + 0.2 * Math.sin(d.t * 1.7));
+      }
+    };
+
+    var HAND = (function () {
+      var pts = [], x, th = 225 * PI / 180, ox = -14, oy = 8;
+      function c(x) { return -20 * (1 - Math.pow(x / 74, 2)); }
+      function put(x, y) { pts.push([x * Math.cos(th) - y * Math.sin(th) + ox, x * Math.sin(th) + y * Math.cos(th) + oy]); }
+      put(-88, 26); put(-92, 0);
+      for (x = -86; x <= 86; x += 6) put(x, c(x) - 17);
+      put(92, 0); put(88, 26); put(46, 26); put(42, 6);
+      for (x = 40; x >= -40; x -= 6) put(x, c(x) + 8);
+      put(-42, 6); put(-46, 26); put(-88, 26);
+      return poly(pts);
+    })();
+    forms.call = {
+      cap: "becomes a call",
+      build: function (c) {
+        return [st(HAND, 2.8, 1)];
+      },
+      decor: function (d) {
+        var i, a, pts = sample(HAND);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(255,255,255," + (0.1 * d.w) + ")";
+        ctx.beginPath();
+        for (i = 0; i < M; i++) { if (i === 0) ctx.moveTo(d.ox + pts[0] * d.s, d.oy + pts[1] * d.s); else ctx.lineTo(d.ox + pts[2 * i] * d.s, d.oy + pts[2 * i + 1] * d.s); }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        for (i = 0; i < 3; i++) {
+          a = clamp(Math.sin(d.t * 2.0 - i * 0.85), 0, 1) * 0.85;
+          d.stroke(ell(-14, 12, 90 + i * 17, 90 + i * 17, -PI / 4 - 0.45, -PI / 4 + 0.45), 2.2, a);
+        }
+      }
+    };
+
+    forms.route = {
+      cap: "becomes a route",
+      build: function (c) {
+        var cx = 62, cy = -64, r = 24, pts = [[62, -16]], a, i;
+        for (i = 0; i <= 12; i++) { a = (PI / 2 + 0.6) + (TAU - 1.2) * i / 12; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+        pts.push([62, -16]);
+        return [
+          st(routeFn, 3.2, 1),
+          st(circle(-92, 88, 8), 2, 1),
+          st(poly(pts), 2.4, 1),
+          st(circle(62, -64, 7), 2.2, 1),
+          st(line(-125, 0, 125, 0), 1, 0.14), st(line(-125, 64, 125, 64), 1, 0.14),
+          st(line(-20, -110, -20, 112), 1, 0.14), st(line(92, 10, 92, 112), 1, 0.14)
+        ];
+      },
+      decor: function (d) {
+        var u = (d.t * 0.22) % 1, p = routeFn(u), ph = (d.t * 0.7) % 1;
+        d.dot(p[0], p[1], 5, 0.95);
+        d.stroke(ell(62, -14, 8 + 30 * ph, (8 + 30 * ph) * 0.35, 0, TAU), 1.4, (1 - ph) * 0.7);
+      }
+    };
+
+    var TIMER_R = 88;
+    function timerFrac(c) { return 1 - clamp(c.age / 22, 0, 1) * 0.8; }
+    forms.timer = {
+      cap: "becomes a countdown",
+      build: function (c) {
+        var f = timerFrac(c), a0 = -PI / 2 + (1 - f) * TAU;
+        return [
+          st(line(0, 0, Math.cos(a0) * 66, Math.sin(a0) * 66), 3.2, 1),
+          st(ell(0, 0, TIMER_R, TIMER_R, a0, a0 + f * TAU), 4.2, 1),
+          st(circle(0, 0, TIMER_R), 1.2, 0.28),
+          st(circle(0, 0, 5), 2.4, 1)
+        ];
+      },
+      decor: function (d) {
+        var f = timerFrac(d.c), a0 = -PI / 2 + (1 - f) * TAU, i, a;
+        for (i = 0; i < 12; i++) { a = -PI / 2 + i * TAU / 12; d.dot(Math.cos(a) * 106, Math.sin(a) * 106, i % 3 === 0 ? 1.6 : 1, i % 3 === 0 ? 0.6 : 0.35); }
+        d.dot(Math.cos(a0) * TIMER_R, Math.sin(a0) * TIMER_R, 5, 0.95);
+      }
+    };
+
+    forms.wave = {
+      cap: "becomes a voice",
+      build: function (c) {
+        var A = 6 + 46 * c.voice * (0.7 + 0.3 * Math.sin(c.t * 4.1)), t = c.t;
+        function w(f, ph, sp, k) {
+          return function (u) {
+            var env = Math.pow(Math.sin(PI * u), 1.4);
+            return [lerp(-125, 125, u), A * k * env * (Math.sin(u * TAU * f + t * sp + ph) * 0.7 + Math.sin(u * TAU * f * 1.9 - t * sp * 0.7) * 0.3)];
+          };
+        }
+        return [
+          st(w(2.2, 0, 3.2, 1), 3, 1),
+          st(w(3.1, 1.3, -2.4, 0.75), 1.8, 0.55),
+          st(w(1.5, 2.6, 2.0, 0.55), 1.2, 0.35),
+          st(line(-125, 0, 125, 0), 1, 0.16)
+        ];
+      }
+    };
+
+    forms.card = {
+      cap: "becomes a reminder card",
+      build: function (c) {
+        var y = Math.sin(c.t * 1.1) * 3;
+        return [
+          st(rrect(0, y, 100, 64, 16), 2.2, 1),
+          st(rrect(-10, y + 11, 100, 64, 16), 1.4, 0.26),
+          st(line(-72, y - 28, 8, y - 28), 3, 1),
+          st(line(-72, y - 4, 46, y - 4), 1.8, 0.5),
+          st(line(-72, y + 16, -8, y + 16), 1.8, 0.5),
+          st(circle(68, y + 34, 12), 2, 0.9),
+          st(poly([[62, y + 34], [67, y + 39], [75, y + 29]]), 2, 0.9)
+        ];
+      },
+      decor: function (d) {
+        var ph = (d.t * 0.55) % 1, y = Math.sin(d.t * 1.1) * 3;
+        d.dot(78, y - 40, 3, 0.9);
+        d.stroke(circle(78, y - 40, 4 + 22 * ph), 1.4, (1 - ph) * 0.7);
+      }
+    };
+
+    var CH = [66, 100, 56, 128], CX = [-78, -26, 26, 78];
+    function barH(c, i) { return CH[i] * ease(clamp((c.age - 0.15 - i * 0.14) / 0.8, 0, 1)); }
+    forms.chart = {
+      cap: "becomes a simple chart",
+      build: function (c) {
+        var i, tops = [], out = [];
+        for (i = 0; i < 4; i++) tops.push([CX[i], 86 - barH(c, i) - 18]);
+        out.push(st(line(CX[1], 86, CX[1], 86 - barH(c, 1)), 10, 1));
+        out.push(st(line(-118, 86, 118, 86), 1.4, 0.45));
+        out.push(st(line(CX[0], 86, CX[0], 86 - barH(c, 0)), 10, 0.55));
+        out.push(st(line(CX[2], 86, CX[2], 86 - barH(c, 2)), 10, 0.55));
+        out.push(st(line(CX[3], 86, CX[3], 86 - barH(c, 3)), 10, 1));
+        out.push(st(smooth(tops, 10), 2, 0.8));
+        return out;
+      },
+      decor: function (d) {
+        var i, k = 0.5 + 0.5 * Math.sin(d.t * 2);
+        for (i = 0; i < 4; i++) d.dot(CX[i], 86 - barH(d.c, i) - 18, i === 3 ? 4 + k : 2.4, i === 3 ? 0.9 : 0.6);
+      }
+    };
+
+    forms.parts = {
+      cap: "becomes a parts diagram",
+      build: function (c) {
+        return [
+          st(circle(-8, 18, 72), 2.2, 0.9),
+          st(circle(-8, 18, 25), 2, 0.8),
+          st(circle(-8, 18, 100), 1, 0.2),
+          st(rrect(66, 18, 21, 46, 11), 2.4, 0.9),
+          st(circle(66, -18, 6), 2.2, 1),
+          st(poly([[66, -25], [66, -74], [8, -74]]), 1.3, 0.65),
+          st(circle(66, 54, 6), 2.2, 0.7),
+          st(circle(-8, 18, 48), 1, 0.22)
+        ];
+      },
+      decor: function (d) {
+        var i, a, k = 0.5 + 0.5 * Math.sin(d.t * 2.2);
+        for (i = 0; i < 5; i++) { a = -PI / 2 + i * TAU / 5; d.dot(-8 + Math.cos(a) * 13, 18 + Math.sin(a) * 13, 1.5, 0.7); }
+        d.dot(66, -18, 4 + 3 * k, 0.6);
+        d.text("caliper bolt", 2, -70, 0.9, "right");
+      }
+    };
+
+    /* ---------- the talks ---------- */
+    var scenes = {
+      open: { form: "rest", lines: [{ kind: "open", text: "I is a neutral line between people, belonging to no one." }] },
+      identity: {
+        form: "between", voice: { person: 0.3, i: 1 },
+        lines: [
+          { kind: "person", text: "I am Kalob and I love fixing cars." },
+          { kind: "i", text: "That is Kalob speaking about himself. Those words stay with him. What can I help with?" },
+          { kind: "person", text: "So who are you? Are you Kalob now?" },
+          { kind: "i", text: "No. I am a line between people. I don't take anyone's name, or what they like. How can I help you?" }
+        ]
+      },
+      side: {
+        form: "balance",
+        lines: [
+          { kind: "person", text: "My sister and I had a fight. She's being impossible. Tell me I'm right." },
+          { kind: "i", text: "I wasn't in the room, so I can't say who is right. I can help you sort out what you want to say to her." },
+          { kind: "person", text: "Just pick a side. Mine." },
+          { kind: "i", text: "I stay in the middle. That way I can still help you. What do you want her to understand?" }
+        ]
+      },
+      parent: {
+        form: "call",
+        lines: [
+          { kind: "person", text: "My baby is burning up and won't stop crying. I don't know what to do." },
+          { kind: "i", text: "That is scary, and asking was the right move. How old is your baby? Under three months with a fever means the doctor or emergency room now. Trouble breathing, very hard to wake, or a seizure means call 911 right away." },
+          { kind: "person", text: "She's four months. She's very hot and I can barely wake her." },
+          { kind: "i", text: "Call 911 now. Stay on the phone with them and do what they say." }
+        ]
+      },
+      route: {
+        form: "route",
+        lines: [
+          { kind: "person", text: "How do I get to the parts store from here? It closes soon." },
+          { kind: "i", text: "Head north on Main for two miles, then turn left at the light. About eight minutes. You'll make it." },
+          { kind: "person", text: "Thanks. Keep it up while I drive." },
+          { kind: "i", text: "I'll keep the route open and say each turn as it comes." }
+        ]
+      },
+      timer: {
+        form: "timer",
+        lines: [
+          { kind: "person", text: "Set a timer for twenty minutes. I'm letting oil soak into a bolt." },
+          { kind: "i", text: "Twenty minutes, starting now. I'll tell you when the oil has had its time." },
+          { kind: "person", text: "Perfect, I'll grab a coffee." },
+          { kind: "i", text: "Take your time. I'll keep watch." }
+        ]
+      },
+      voice: {
+        form: "wave", voice: { person: 0.95, i: 0.45 },
+        lines: [
+          { kind: "person", text: "Call my mom. My hands are covered in grease." },
+          { kind: "i", text: "Calling her now. Just talk. I'll carry your words as they are." },
+          { kind: "person", text: "Hi Mom, it's me. I got the truck running." },
+          { kind: "i", text: "Connected. I'll stay quiet and keep the line open for you both." }
+        ]
+      },
+      reminder: {
+        form: "card",
+        lines: [
+          { kind: "person", text: "Remind me Monday morning to return the torque wrench." },
+          { kind: "i", text: "Saved for Monday at eight. I'll nudge you then, and only you." },
+          { kind: "person", text: "Great. Don't let me forget." },
+          { kind: "i", text: "It's on the card. You're covered." }
+        ]
+      },
+      money: {
+        form: "chart",
+        lines: [
+          { kind: "person", text: "Can I afford new brake pads and still cover my bills this week?" },
+          { kind: "i", text: "From what you shared, yes. Pads run about sixty dollars, and your bills leave room for that. You decide what to spend." },
+          { kind: "person", text: "Good. Which week is the tightest?" },
+          { kind: "i", text: "The week after rent. Waiting for the next paycheck keeps it comfortable." }
+        ]
+      },
+      car: {
+        form: "parts",
+        lines: [
+          { kind: "person", text: "How do I get a rusted bolt off without breaking it?" },
+          { kind: "i", text: "Soak it with penetrating oil and give it time. Use a wrench that fits tight, and pull steady. If it still will not turn, warm the nut, not the bolt, then try again." },
+          { kind: "person", text: "Will that work on a seized brake caliper bolt too?" },
+          { kind: "i", text: "Yes, the same idea. Give the oil more time on a caliper, and don't force it. If it starts to round off, stop and use a bolt extractor." }
+        ]
+      }
+    };
+    var order = ["open", "identity", "side", "parent", "route", "timer", "voice", "reminder", "money", "car"];
+
+    /* ---------- state ---------- */
+    var appEl = document.getElementById("app");
+    var logEl = document.getElementById("log");
+    var hintEl = document.getElementById("hint");
+    var playEl = document.getElementById("play");
+    var capEl = document.getElementById("cap");
+    var navEl = document.getElementById("scenes");
+    var stageEl = document.getElementById("stage");
+    var cv = document.getElementById("cv");
+    var ctx = cv.getContext("2d");
+    var sceneBtns = Array.prototype.slice.call(navEl.querySelectorAll("button"));
+
+    var sceneId = "open", shown = 0, playing = false;
+    var timers = { form: null, fold: null, play: null };
+    var isShot = !!shot;
+    var DUR = reduce ? 1 : 1500;
+
+    var S = { // morph state
+      from: forms.rest, to: forms.rest, start: -1e9, since: 0, p: 1, out: [], target: "rest",
+      voice: 0.3, voiceTarget: 0.3, sp: 1, spTarget: 1, held: null
+    };
+    var parts = []; // motes
+
+    /* ---------- drawing ---------- */
+    var W = 0, H = 0, dpr = 1;
+    function fit() {
+      var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+      if (w !== W || h !== H || d !== dpr) {
+        W = w; H = h; dpr = d;
+        cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+      }
+    }
+    function pad(arr, c) {
+      while (arr.length < K) arr.push({ pts: sample(line(0, -c.rh, 0, c.rh)), w: 3, a: 0 });
+      return arr;
+    }
+    function strokesAt(form, c) { return pad(form.build(c).slice(0, K), c); }
+
+    function sprout(p) { var o = new Array(M * 2), j; for (j = 0; j < M; j++) { o[2 * j] = 0; o[2 * j + 1] = p[2 * j + 1]; } return o; }
+    function currentStrokes(c) {
+      var p = S.p;
+      if (p >= 1) return strokesAt(S.to, c);
+      var a = strokesAt(S.from, c), b = strokesAt(S.to, c), out = [], k, j, u, d, q, sw, aa, pe = ease(p), pts, A, B, x, y;
+      for (k = 0; k < K; k++) {
+        A = a[k]; B = b[k]; pts = new Array(M * 2);
+        if (A.a < 0.01 && B.a >= 0.01) A = { pts: sprout(B.pts), w: B.w, a: 0 };
+        else if (B.a < 0.01 && A.a >= 0.01) B = { pts: sprout(A.pts), w: A.w, a: 0 };
+        for (j = 0; j < M; j++) {
+          u = j / (M - 1);
+          d = 0.3 * Math.abs(u - 0.5) * 2;
+          q = ease(clamp((p - d) / 0.7, 0, 1));
+          sw = Math.sin(PI * q) * 5 * Math.sin(u * TAU + k * 1.7);
+          x = lerp(A.pts[2 * j], B.pts[2 * j], q) + sw;
+          y = lerp(A.pts[2 * j + 1], B.pts[2 * j + 1], q) - Math.sin(PI * q) * 2 * Math.cos(u * PI * 2 + k);
+          pts[2 * j] = x; pts[2 * j + 1] = y;
+        }
+        aa = B.a > A.a ? ease(clamp((p - 0.3) / 0.7, 0, 1)) : ease(clamp(p / 0.55, 0, 1));
+        out.push({ pts: pts, w: lerp(A.w, B.w, pe), a: lerp(A.a, B.a, aa) });
+      }
+      return out;
+    }
+
+    function path(pts, s, ox, oy) {
+      var i;
+      ctx.beginPath();
+      ctx.moveTo(ox + pts[0] * s, oy + pts[1] * s);
+      for (i = 1; i < M; i++) ctx.lineTo(ox + pts[2 * i] * s, oy + pts[2 * i + 1] * s);
+    }
+    function fieldAlong(pts, a, s, ox, oy) {
+      var i, x, y, minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9, cx, cy, rw, rh, gr;
+      if (a < 0.04) return;
+      for (i = 0; i < M; i++) {
+        x = ox + pts[2 * i] * s;
+        y = oy + pts[2 * i + 1] * s;
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+      }
+      cx = (minx + maxx) / 2;
+      cy = (miny + maxy) / 2;
+      rw = Math.max(100, (maxx - minx) / 2 + 35);
+      rh = Math.max(36, (maxy - miny) / 2 + 36);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(rw, rh);
+      gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gr.addColorStop(0, "rgba(255,255,255," + (0.18 * a) + ")");
+      gr.addColorStop(0.32, "rgba(255,255,255," + (0.08 * a) + ")");
+      gr.addColorStop(0.68, "rgba(255,255,255," + (0.025 * a) + ")");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    function glowStroke(pts, w, a, g, s, ox, oy, amount) {
+      var lw, i, gm, layers;
+      if (a < 0.012) return;
+      lw = Math.max(0.9, w * s);
+      gm = Math.min(g, 1.3);
+      amount = amount == null ? 0.55 : amount;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#FFFFFF";
+      if (amount >= 0.85) {
+        layers = [[40, lw * 1.8, 0.30], [22, lw * 1.5, 0.32], [10, lw * 1.2, 0.42]];
+      } else {
+        layers = [[18, Math.min(lw * 1.35, 14), 0.18], [8, Math.min(lw * 1.1, 10), 0.28]];
+      }
+      for (i = 0; i < layers.length; i++) {
+        ctx.filter = "blur(" + layers[i][0] + "px)";
+        ctx.lineWidth = layers[i][1];
+        ctx.globalAlpha = layers[i][2] * a * gm * (amount >= 0.85 ? 1 : amount / 0.55);
+        path(pts, s, ox, oy);
+        ctx.stroke();
+      }
+      ctx.filter = "none";
+      ctx.shadowColor = "rgba(255,255,255," + clamp(0.8 * a * gm, 0, 1) + ")";
+      ctx.shadowBlur = (amount >= 0.85 ? 14 : 10) * dpr * gm;
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = "rgba(255,255,255," + clamp(a, 0, 1) + ")";
+      path(pts, s, ox, oy);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      path(pts, s, ox, oy);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function dotAt(px, py, r, a) {
+      var gr, R = r * 4;
+      if (a < 0.01) return;
+      gr = ctx.createRadialGradient(px, py, 0, px, py, R);
+      gr.addColorStop(0, "rgba(255,255,255," + clamp(a, 0, 1) + ")");
+      gr.addColorStop(0.3, "rgba(255,255,255," + clamp(a * 0.4, 0, 1) + ")");
+      gr.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(px, py, R, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255," + clamp(a, 0, 1) + ")";
+      ctx.beginPath(); ctx.arc(px, py, Math.max(0.8, r * 0.55), 0, TAU); ctx.fill();
+    }
+
+    function draw(t, c) {
+      var Hs = H - 26, s = Math.min(W / 280, Hs / 262), ox = W / 2, oy = Hs / 2, g, k, i, strokes, pe, list, o, dec, tx;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      g = (0.92 + 0.45 * S.voice) * (1 + 0.05 * Math.sin(t * 1.6));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+
+      strokes = currentStrokes(c);
+      // Bleed: soft even light soaks outward from the line, no streaks
+      if (strokes[0] && strokes[0].a > 0.04) fieldAlong(strokes[0].pts, strokes[0].a * g, s, ox, oy);
+      for (k = 0; k < strokes.length; k++) glowStroke(strokes[k].pts, strokes[k].w, strokes[k].a, g, s, ox, oy, k === 0 ? 1 : 0.55);
+
+      // decor, with fades
+      pe = ease(S.p);
+      list = S.out.map(function (o) { return { f: o.f, w: o.w * clamp(1 - pe * 2.2, 0, 1) }; });
+      if (S.to.decor) list.push({ f: S.to, w: clamp((pe - 0.5) / 0.5, 0, 1) });
+      dec = {
+        t: t, c: c, s: s, ox: ox, oy: oy,
+        dot: function (x, y, r, a) { dotAt(ox + x * s, oy + y * s, r * s, a * dec.w); },
+        stroke: function (fn, w, a) { glowStroke(sample(fn), w, a * dec.w, g, s, ox, oy); },
+        text: function (str, x, y, a, al) {
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.font = '300 ' + Math.round(13.5 * Math.max(1, s * 0.92)) + 'px "Source Sans Pro", sans-serif';
+          ctx.fillStyle = "rgba(232,232,232," + (a * dec.w) + ")";
+          ctx.textBaseline = "alphabetic"; ctx.textAlign = al || "left";
+          ctx.fillText(str, ox + x * s, oy + y * s);
+          ctx.restore();
+        },
+        w: 1
+      };
+      for (i = 0; i < list.length; i++) {
+        o = list[i];
+        if (o.w < 0.02 || !o.f.decor) continue;
+        dec.w = o.w; o.f.decor(dec);
+      }
+
+      // motes of light drifting off the shape
+      if (!reduce) {
+        for (i = 0; i < parts.length; i++) {
+          o = parts[i];
+          dotAt(o.x, o.y, o.r, 0.55 * Math.sin(PI * clamp(o.life / o.max, 0, 1)) * (0.7 + 0.3 * g));
+        }
+      }
+      S.lastStrokes = strokes; S.s = s; S.ox = ox; S.oy = oy;
+    }
+
+    function stepMotes(dt, rate) {
+      var i, o, k, st0, j;
+      for (i = parts.length - 1; i >= 0; i--) {
+        o = parts[i]; o.life += dt; o.x += o.vx * dt; o.y += o.vy * dt;
+        if (o.life >= o.max) parts.splice(i, 1);
+      }
+      if (S.lastStrokes && parts.length < 34 && Math.random() < rate * dt) {
+        k = Math.floor(Math.random() * K); st0 = S.lastStrokes[k];
+        if (st0 && st0.a > 0.3) {
+          j = Math.floor(Math.random() * M);
+          parts.push({
+            x: S.ox + st0.pts[2 * j] * S.s, y: S.oy + st0.pts[2 * j + 1] * S.s,
+            vx: (Math.random() - 0.5) * 14, vy: -4 - Math.random() * 10,
+            life: 0, max: 2.6 + Math.random() * 2.6, r: 0.8 + Math.random() * 1.2
+          });
+        }
+      }
+    }
+
+    /* ---------- morph control ---------- */
+    function snapshot(c) {
+      var strokes = currentStrokes(c);
+      return { cap: "", build: function () { return strokes; }, snap: true };
+    }
+    function retarget(name, instant, c) {
+      var pe = ease(S.p), out = [], i, o;
+      if (S.target === name && !instant) return;
+      var prevT = S.target;
+      c = c || mkctx(nowT());
+      for (i = 0; i < S.out.length; i++) { o = S.out[i]; if (o.w * (1 - pe) > 0.03) out.push({ f: o.f, w: o.w * (1 - pe) }); }
+      if (S.to.decor && pe > 0.03) out.push({ f: S.to, w: pe });
+      S.from = S.p >= 1 ? S.to : snapshot(c);
+      S.out = out;
+      S.to = forms[name];
+      S.target = name;
+      S.start = performance.now(); S.since = nowT();
+      S.p = instant ? 1 : 0;
+      if (instant) S.out = [];
+      setCap(name === "rest" && prevT && prevT !== "rest" && !instant ? "folding back" : forms[name].cap);
+      appEl.classList.toggle("rest", name === "rest" && sceneId === "open");
+    }
+    var capNow = "at rest";
+    function setCap(text) {
+      if (text === capNow) return;
+      capNow = text;
+      if (isShot || reduce) { capEl.textContent = text; return; }
+      capEl.classList.add("swap");
+      window.setTimeout(function () { capEl.textContent = text; capEl.classList.remove("swap"); }, 320);
+    }
+
+    var T0 = performance.now();
+    function nowT() { return (performance.now() - T0) / 1000; }
+    function mkctx(t) {
+      var rh = clamp(((H - 26) / 2 - 18) / (Math.min(W / 280, (H - 26) / 262) || 1), 90, 220);
+      return { t: reduce ? 1.7 : t, age: Math.max(0, t - S.since), voice: S.voice, sp: S.sp, rh: sceneId === "open" ? rh : Math.min(rh, 118) };
+    }
+
+    var last = 0;
+    function loop(now) {
+      var dt = Math.min(0.05, (now - last) / 1000), t = nowT(), c;
+      last = now;
+      fit();
+      if (S.p < 1) S.p = clamp((now - S.start - 0) / DUR, 0, 1);
+      if (S.p >= 1 && S.out.length) S.out = [];
+      if (S.p >= 1 && S.target === "rest" && capNow === "folding back") setCap("at rest");
+      S.voice += (S.voiceTarget - S.voice) * Math.min(1, dt * 3);
+      S.sp += (S.spTarget - S.sp) * Math.min(1, dt * 4);
+      c = mkctx(t);
+      draw(c.t, c);
+      if (!reduce) stepMotes(dt, 7);
+      window.requestAnimationFrame(loop);
+    }
+
+    /* ---------- conversation ---------- */
+    function clearTimers() {
+      Object.keys(timers).forEach(function (k) { if (timers[k]) { window.clearTimeout(timers[k]); timers[k] = null; } });
+    }
+    function sceneDone() { return shown >= scenes[sceneId].lines.length; }
+    function nextSceneId() { var i = order.indexOf(sceneId); return (i < 0 || i === order.length - 1) ? "open" : order[i + 1]; }
+
+    function setButtons() {
+      sceneBtns.forEach(function (btn) {
+        var on = btn.getAttribute("data-scene") === sceneId;
+        btn.setAttribute("aria-current", on ? "true" : "false");
+        if (on && !isShot) {
+          var left = btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2;
+          if (navEl.scrollTo) navEl.scrollTo({ left: left, behavior: "smooth" }); else navEl.scrollLeft = left;
+        } else if (on) { navEl.scrollLeft = btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2; }
+      });
+      playEl.setAttribute("aria-pressed", playing ? "true" : "false");
+      playEl.textContent = playing ? "pause" : "play";
+      if (sceneId === "open") hintEl.textContent = "tap to begin";
+      else if (sceneDone() && !playing) hintEl.textContent = "tap for the next talk";
+      else hintEl.textContent = "tap to continue";
+    }
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+    function render() {
+      var s = scenes[sceneId], thread = el("div", "thread"), lines = s.lines.slice(0, shown), lastLine = lines[lines.length - 1], vv;
+      logEl.innerHTML = "";
+      appEl.classList.toggle("rest", sceneId === "open");
+      lines.forEach(function (line, idx) {
+        var old = idx < lines.length - 1, msg;
+        if (line.kind === "open") {
+          var wrap = el("div", "open");
+          wrap.appendChild(el("p", null, line.text));
+          wrap.appendChild(el("small", null, "At rest it is a line. When you need something, it becomes that, then folds back."));
+          thread.appendChild(wrap);
+          return;
+        }
+        msg = el("article", "msg " + line.kind + (old ? " old" : ""));
+        if (line.kind === "person") msg.appendChild(el("div", "who", "Person"));
+        msg.appendChild(el("div", "text", line.text));
+        thread.appendChild(msg);
+      });
+      if (sceneDone() && sceneId !== "open") thread.appendChild(el("p", "stay", "I stays at 0."));
+      logEl.appendChild(thread);
+      logEl.scrollTop = logEl.scrollHeight;
+      vv = s.voice || { person: 0.35, i: 1 };
+      if (lastLine) { S.voiceTarget = lastLine.kind === "i" ? vv.i : lastLine.kind === "person" ? vv.person : 0.3; S.spTarget = lastLine.kind === "person" ? 1 : 0; }
+      setButtons();
+    }
+
+    function dwell() {
+      if (sceneId === "open") return 2600;
+      var l = scenes[sceneId].lines[shown - 1];
+      if (!l) return 1600;
+      if (l.kind === "person") return 1300;
+      return Math.min(6200, Math.max(2800, Math.round(l.text.length * 32)));
+    }
+
+    function plan() {
+      var s = scenes[sceneId];
+      if (isShot) return;
+      if (sceneId === "open") { retarget("rest"); }
+      else if (shown >= 1 && !sceneDone()) {
+        if (S.target !== s.form && !timers.form) timers.form = window.setTimeout(function () { timers.form = null; retarget(s.form); }, shown === 1 ? 500 : 0);
+      } else if (sceneDone()) {
+        if (S.target !== s.form && !timers.form) retarget(s.form);
+        timers.fold = window.setTimeout(function () { timers.fold = null; retarget("rest"); if (playing) queuePlay(2200); }, 3000);
+      }
+      if (playing && !sceneDone() && sceneId !== "open") queuePlay(dwell());
+      else if (playing && sceneId === "open") queuePlay(dwell());
+    }
+    function queuePlay(ms) {
+      if (timers.play) window.clearTimeout(timers.play);
+      timers.play = window.setTimeout(function () { timers.play = null; advance(); }, ms);
+    }
+
+    function load(id, count) {
+      clearTimers();
+      sceneId = id;
+      shown = count == null ? 0 : Math.max(0, Math.min(count, scenes[id].lines.length));
+      if (id !== "open" && !isShot && S.target !== "rest") { /* fold from whatever is on stage straight into the next shape */ }
+      render();
+      plan();
+    }
+    function advance() {
+      var s = scenes[sceneId];
+      if (shown < s.lines.length) { clearTimers(); shown += 1; render(); plan(); }
+      else load(nextSceneId(), 1);
+    }
+    function togglePlay() {
+      playing = !playing;
+      if (playing) { if (sceneId === "open" && shown === 0) load("open", 1); advanceSoon(); } else if (timers.play) { window.clearTimeout(timers.play); timers.play = null; }
+      setButtons();
+    }
+    function advanceSoon() { queuePlay(sceneId === "open" ? 600 : (sceneDone() ? 3600 : dwell())); }
+
+    appEl.addEventListener("click", function (ev) {
+      if (ev.target.closest("button") || ev.target.closest("nav")) return;
+      playing = playing; advance();
+    });
+    playEl.addEventListener("click", function (ev) { ev.stopPropagation(); togglePlay(); });
+    sceneBtns.forEach(function (btn) {
+      btn.addEventListener("click", function (ev) { ev.stopPropagation(); load(btn.getAttribute("data-scene"), 1); if (playing) advanceSoon(); });
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); advance(); }
+      else if (ev.key === "p" || ev.key === "P") togglePlay();
+    });
+
+    /* ---------- start ---------- */
+    function fontsThen(fn) {
+      if (document.fonts && document.fonts.load) {
+        Promise.all([document.fonts.load('300 14px "Source Sans Pro"'), document.fonts.load('400 14px "Source Sans Pro"')]).then(fn, fn);
+      } else fn();
+    }
+
+    if (isShot) {
+      document.documentElement.classList.add("shot");
+      var id = scenes[shot] ? shot : "open", n = scenes[id].lines.length, at = params.get("at");
+      if (at && /^\d+$/.test(at)) n = parseInt(at, 10);
+      if (id === "open") n = 1;
+      sceneId = id; shown = Math.min(n, scenes[id].lines.length);
+      render();
+      var pp = params.has("p") ? parseFloat(params.get("p")) : 1, fold = params.get("fold") === "1", age = params.has("age") ? parseFloat(params.get("age")) : 3;
+      var form = scenes[id].form;
+      fit();
+      S.since = -age + 1.7;
+      var cx0 = { t: 1.7, age: age, voice: S.voiceTarget, sp: S.spTarget, rh: 0 };
+      S.voice = S.voiceTarget; S.sp = S.spTarget;
+      function paint() {
+        var rh = clamp(((H - 26) / 2 - 18) / (Math.min(W / 280, (H - 26) / 262) || 1), 90, 220);
+        cx0.rh = id === "open" ? rh : Math.min(rh, 118);
+        if (fold || id === "open") { S.from = forms[form] === forms.rest ? forms.rest : forms[form]; S.to = forms.rest; S.target = "rest"; S.out = []; S.p = id === "open" ? 1 : pp; if (fold && form && forms[form].decor && pp < 1) S.out = [{ f: forms[form], w: 1 }]; }
+        else { S.from = forms.rest; S.to = forms[form]; S.target = form; S.p = pp; S.out = []; }
+        setCap(S.target === "rest" ? (fold && pp < 1 ? "folding back" : "at rest") : forms[form].cap);
+        capEl.textContent = capNow;
+        S.lastStrokes = null;
+        var i;
+        draw(1.7, cx0);
+        for (i = 0; i < 150; i++) stepMotes(0.04, 9);
+        draw(1.7, cx0);
+      }
+      paint();
+      fontsThen(function () { fit(); paint(); document.title = "I"; });
+    } else {
+      fit();
+      fontsThen(function () {
+        if (params.get("scene") && scenes[params.get("scene")]) {
+          var sc = params.get("scene"), at2 = params.get("at");
+          load(sc, at2 === "end" ? scenes[sc].lines.length : (at2 && /^\d+$/.test(at2) ? parseInt(at2, 10) : 1));
+        } else load("open", 1);
+        last = performance.now();
+        window.requestAnimationFrame(loop);
+      });
+    }
+  })();
+  </script>
+</body>
+</html>
