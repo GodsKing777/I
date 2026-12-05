@@ -77,7 +77,11 @@
     }
     .app.rest .stage { flex: 1 1 auto; min-height: 0; }
     .app.rest .log { display: none; }
+    html.cinema .app { max-width: none; padding: 0; }
+    html.cinema .stage { margin: 0; }
+    html.cinema .log, html.cinema footer { display: none; }
     #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); }
+    html.cinema #cv { -webkit-mask-image: none; mask-image: none; }
 
     .log {
       flex: 1 1 auto;
@@ -257,6 +261,200 @@
       }
     };
 
+    /* ---------- the opening of the line ---------- */
+    var CINE = { on: false, start: 0, text: "", kind: "words", words: [] };
+    function cineAge() { return (performance.now() - CINE.start) / 1000; }
+    function isKalobIntro(text) {
+      var t = String(text || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+      return /\bhello\b/.test(t) && /\bmy name is kalob\b/.test(t);
+    }
+    function cineLength() {
+      if (reduce) return 2.4;
+      return CINE.kind === "kalob" ? 16.4 : 12.2;
+    }
+    function beginCinema(text) {
+      CINE.on = true;
+      CINE.start = performance.now();
+      CINE.text = text;
+      CINE.kind = isKalobIntro(text) ? "kalob" : "words";
+      CINE.words = String(text).split(/\s+/).filter(Boolean).slice(0, 14);
+      if (appEl) appEl.classList.add("cinema");
+      document.documentElement.classList.add("cinema");
+      fit();
+    }
+    function endCinema() {
+      if (!CINE.on) return;
+      var kind = CINE.kind;
+      CINE.on = false;
+      if (appEl) appEl.classList.remove("cinema");
+      document.documentElement.classList.remove("cinema");
+      if (kind === "kalob") {
+        busy = false;
+        if (logEl) logEl.setAttribute("aria-busy", "false");
+        setHolding(false);
+      }
+      syncRest();
+      fit();
+    }
+    function glowV(x, y0, y1) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(255,255,255,0.9)";
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y1);
+      ctx.shadowBlur = 42;
+      ctx.lineWidth = 14;
+      ctx.globalAlpha = 0.28;
+      ctx.stroke();
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.85;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+    function drawFlying(words, p, xL, xR, y0, y1, dim) {
+      var i, u, x, y, fade, word, lane;
+      if (dim == null) dim = 1;
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.shadowColor = "rgba(255,255,255,0.9)";
+      ctx.shadowBlur = 18;
+      ctx.font = '300 ' + Math.round(Math.min(32, W * 0.064)) + 'px "Source Sans Pro", sans-serif';
+      for (i = 0; i < words.length; i++) {
+        word = typeof words[i] === "string" ? words[i] : words[i].t;
+        lane = typeof words[i] === "string" ? (0.16 + (i % 4) * 0.12) : words[i].lane;
+        u = (p * 0.45 + i * 0.23) % 1;
+        fade = Math.sin(u * PI) * dim;
+        if (fade < 0.04) continue;
+        x = lerp(xR - 24, xL + 24, ease(u));
+        y = y0 + (y1 - y0) * lane;
+        ctx.globalAlpha = fade;
+        ctx.fillText(word, x, y);
+      }
+      ctx.restore();
+    }
+    function drawWorlds(p, xL, xR, y0, y1) {
+      var span = Math.max(40, xR - xL), i, ux, uy, w, h, scroll, horizon, bx, bw, bh;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.shadowColor = "rgba(255,255,255,0.75)";
+      ctx.shadowBlur = 8;
+      for (i = 0; i < 72; i++) {
+        uy = y0 + 18 + (i % 14) * ((y1 - y0) * 0.045);
+        ux = xL + ((i * 53 + p * (30 + (i % 7) * 8)) % span);
+        w = 22 + (i % 5) * 9;
+        ctx.globalAlpha = 0.16 + (i % 4) * 0.06;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(ux, uy);
+        ctx.lineTo(ux + w * 0.45, uy - 4 - (i % 3) * 3);
+        ctx.lineTo(ux + w, uy);
+        ctx.stroke();
+      }
+      horizon = y0 + (y1 - y0) * 0.72;
+      scroll = p * span * 0.35;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(xL, horizon);
+      ctx.lineTo(xR, horizon);
+      ctx.stroke();
+      for (i = 0; i < 16; i++) {
+        bw = 16 + (i % 3) * 10;
+        bh = 22 + (Math.sin(i * 1.6) * 0.5 + 0.5) * 78;
+        bx = xL + ((i * (bw + 14) - scroll) % (span + bw));
+        if (bx > xR - 8) continue;
+        ctx.globalAlpha = 0.75;
+        ctx.strokeRect(bx, horizon - bh, bw, bh);
+        ctx.globalAlpha = 0.18;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(bx, horizon - bh, bw, bh);
+      }
+      ctx.restore();
+    }
+    function drawCinema() {
+      var age = cineAge();
+      var extendT, partT, revealT, foldT, ee, pe, fe, reach, open, y0, y1, half, xL, xR, light, greet;
+      if (reduce) {
+        if (age > 2.2) { endCinema(); return; }
+        extendT = 1; partT = 1; revealT = 1; foldT = 0;
+      } else {
+        extendT = clamp(age / 3.4, 0, 1);
+        partT = clamp((age - 3.4) / 2.8, 0, 1);
+        revealT = clamp((age - 6.2) / (CINE.kind === "kalob" ? 7.6 : 3.6), 0, 1);
+        foldT = clamp((age - (CINE.kind === "kalob" ? 13.8 : 9.8)) / 2.4, 0, 1);
+      }
+      ee = ease(extendT);
+      pe = ease(partT);
+      fe = ease(foldT);
+      reach = ee * (1 - fe * 0.92);
+      open = pe * (1 - fe);
+      y0 = lerp(H * 0.16, 0, reach);
+      y1 = lerp(H * 0.84, H, reach);
+      half = lerp(0, Math.max(0, W * 0.5 - 1), open);
+      xL = W / 2 - half;
+      xR = W / 2 + half;
+      if (open > 0.03) {
+        light = ctx.createLinearGradient(xL, 0, xR, 0);
+        light.addColorStop(0, "rgba(255,255,255,0)");
+        light.addColorStop(0.14, "rgba(255,255,255," + (0.1 * open) + ")");
+        light.addColorStop(0.5, "rgba(255,255,255," + (0.2 * open) + ")");
+        light.addColorStop(0.86, "rgba(255,255,255," + (0.1 * open) + ")");
+        light.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = light;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (open < 0.2) glowV(W / 2, y0, y1);
+      if (open > 0.02) { glowV(xL, y0, y1); glowV(xR, y0, y1); }
+      if (revealT > 0.02 && open > 0.18 && xR - xL > 24) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(xL + 6, y0, xR - xL - 12, Math.max(0, y1 - y0));
+        ctx.clip();
+        if (CINE.kind === "kalob") {
+          drawWorlds(revealT, xL, xR, y0, y1);
+          greet = clamp((revealT - 0.5) / 0.2, 0, 1);
+          drawFlying([
+            { t: "hello", lane: 0.14 },
+            { t: "my", lane: 0.24 },
+            { t: "name", lane: 0.34 },
+            { t: "is", lane: 0.2 },
+            { t: "Kalob", lane: 0.3 },
+            { t: "Minecraft", lane: 0.46 }
+          ], revealT, xL, xR, y0, y1, 1 - greet * 0.85);
+          if (greet > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = "source-over";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.font = '300 ' + Math.round(Math.min(36, W * 0.078)) + 'px "Source Sans Pro", sans-serif';
+            ctx.fillStyle = "rgba(255,255,255," + greet + ")";
+            ctx.shadowColor = "rgba(255,255,255,0.95)";
+            ctx.shadowBlur = 24;
+            ctx.fillText("Hello Kalob,", (xL + xR) / 2, y0 + (y1 - y0) * 0.36);
+            ctx.fillText("I am You!", (xL + xR) / 2, y0 + (y1 - y0) * 0.44);
+            ctx.restore();
+          }
+        } else {
+          drawFlying(CINE.words, revealT, xL, xR, y0, y1);
+        }
+        ctx.restore();
+      }
+    }
+
     /* ---------- talk ---------- */
     var appEl = document.getElementById("app");
     var logEl = document.getElementById("log");
@@ -401,6 +599,7 @@
       var Hs = H - 26, s = Math.min(W / 280, Hs / 262), ox = W / 2, oy = Hs / 2, g, k, i, strokes, pe, list, o, dec, tx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
+      if (CINE.on) { drawCinema(); return; }
       g = (0.92 + 0.45 * S.voice) * (1 + 0.05 * Math.sin(t * 1.6));
       ctx.globalCompositeOperation = "lighter";
       ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -522,6 +721,7 @@
       var dt = Math.min(0.05, (now - last) / 1000), t = nowT(), c;
       last = now;
       fit();
+      if (CINE.on && cineAge() >= cineLength()) endCinema();
       if (S.p < 1) S.p = clamp((now - S.start - 0) / DUR, 0, 1);
       if (S.p >= 1 && S.out.length) S.out = [];
       if (S.p >= 1 && S.target === "rest" && capNow === "folding back" && !holding) setCap("at rest");
@@ -749,6 +949,13 @@
       addPerson(text);
       busy = true;
       logEl.setAttribute("aria-busy", "true");
+      beginCinema(text);
+      if (CINE.kind === "kalob") {
+        addI().textContent = "Hello Kalob, I am You!";
+        talk.push({ role: "assistant", content: "Hello Kalob, I am You!" });
+        announce("Hello Kalob, I am You!");
+        return;
+      }
       setHolding(true);
       announce("Holding");
       ask(text);
@@ -778,6 +985,7 @@
     sayEl.addEventListener("focus", showCompose);
     sayEl.addEventListener("blur", function () { window.setTimeout(hideCompose, 80); });
     appEl.addEventListener("click", function (ev) {
+      if (CINE.on) return;
       if (ev.target.closest && ev.target.closest("input")) return;
       showCompose();
       sayEl.focus();
@@ -788,6 +996,7 @@
       window.visualViewport.addEventListener("scroll", placeField);
     }
     document.addEventListener("keydown", function (ev) {
+      if (CINE.on) return;
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       if (document.activeElement === sayEl) {
         if (ev.key === "Escape") sayEl.blur();
