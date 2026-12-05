@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node dev-server.js",
+    "test": "node --test test/chat.test.js"
+  }
+}
