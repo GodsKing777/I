@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#131210">
+  <!-- Empty means this host. Set an origin, with no path, to call another deployment. -->
+  <meta name="i-api-base" content="">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="I">
@@ -108,9 +110,9 @@
       overscroll-behavior: contain;
       scrollbar-width: none;
       margin-top: 8px;
-      padding-top: 10px;
-      -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 22px, #000 64px);
-      mask-image: linear-gradient(180deg, transparent 0, transparent 22px, #000 64px);
+      padding-top: 24px;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px);
+      mask-image: linear-gradient(180deg, transparent 0, #000 16px);
     }
     .log::-webkit-scrollbar { display: none; }
     .thread { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 10px; }
@@ -128,7 +130,7 @@
     }
 
     .msg { max-width: 100%; transition: opacity 0.5s ease; }
-    .msg.old { opacity: 0.5; }
+    .msg.old, .open.old { opacity: 0.5; }
     .msg.person {
       align-self: flex-start;
       background: rgba(232,232,232,0.05);
@@ -137,7 +139,7 @@
       max-width: 92%;
     }
     .msg.person .who { font-size: 11px; font-weight: 300; letter-spacing: 0.1em; color: var(--dust); margin-bottom: 3px; }
-    .msg .text { font-size: 16px; line-height: 1.45; color: var(--paper); }
+    .msg .text { font-size: 16px; line-height: 1.45; color: var(--paper); overflow-wrap: anywhere; }
     .msg.i { padding-left: 16px; position: relative; }
     .msg.i::before {
       content: "";
@@ -148,44 +150,56 @@
       background: var(--white);
       box-shadow: var(--glow);
     }
-    .stay { font-size: 13px; font-weight: 300; letter-spacing: 0.08em; color: var(--dust); text-align: center; padding: 2px 0 0; }
+    .stay { font-size: 13px; font-weight: 300; letter-spacing: 0.08em; color: var(--dust); text-align: center; padding: 2px 0 8px; }
 
     .msg, .open, .stay { animation: rise 0.5s ease both; }
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .msg.old { animation: none; }
+    .msg.old, .open.old { animation: none; }
     @media (prefers-reduced-motion: reduce) { .msg, .open, .stay { animation: none; } .stage { transition: none; } }
     html.shot .msg, html.shot .open, html.shot .stay, html.shot .stage { animation: none; transition: none; }
 
-    footer { flex: 0 0 auto; padding-top: 8px; display: flex; flex-direction: column; gap: 2px; }
-    .scenes {
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      margin: 0 -22px;
-      padding: 0 22px;
-      scrollbar-width: none;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
-      mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    footer { flex: 0 0 auto; padding-top: 4px; display: flex; flex-direction: column; }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    .scenes::-webkit-scrollbar { display: none; }
-    .scenes button {
+    .composer { display: flex; align-items: center; gap: 14px; }
+    .composer input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid rgba(140, 140, 140, 0.55);
+      border-radius: 0;
+      color: var(--paper);
+      font: inherit;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 1.4;
+      padding: 10px 0;
+      min-height: 44px;
+      caret-color: var(--white);
+    }
+    .composer input::placeholder { color: var(--dust); font-weight: 300; }
+    .composer input:focus { outline: none; border-bottom-color: rgba(255, 255, 255, 0.9); }
+    .composer button {
       flex: 0 0 auto;
       color: var(--dust);
       font-size: 13px;
+      font-weight: 300;
       letter-spacing: 0.04em;
-      padding: 0 11px;
       min-height: 44px;
-      display: flex;
-      align-items: center;
-      white-space: nowrap;
+      padding: 6px 2px;
     }
-    .scenes button span { border-bottom: 1px solid transparent; padding-bottom: 4px; }
-    .scenes button[aria-current="true"] { color: var(--white); text-shadow: var(--glow); }
-    .scenes button[aria-current="true"] span { border-bottom-color: var(--white); }
-    .controls { display: flex; justify-content: space-between; align-items: center; }
-    .controls button, .hint { color: var(--dust); font-size: 13px; font-weight: 300; letter-spacing: 0.04em; min-height: 40px; padding: 6px 0; }
-    .controls button:hover, .scenes button:hover { color: var(--paper); }
-    .hint { pointer-events: none; display: flex; align-items: center; }
+    .composer button:hover { color: var(--paper); }
+    .composer button:disabled { opacity: 0.4; cursor: default; }
 
     @media (min-width: 800px) {
       .app { max-width: 480px; }
@@ -204,25 +218,17 @@
       <p class="cap" id="cap">at rest</p>
     </section>
 
-    <main class="log" id="log" aria-live="polite"></main>
+    <main class="log" id="log" aria-label="Talk"></main>
 
     <footer>
-      <nav class="scenes" id="scenes" aria-label="Recorded talks">
-        <button type="button" data-scene="identity"><span>Whose word</span></button>
-        <button type="button" data-scene="side"><span>Side</span></button>
-        <button type="button" data-scene="parent"><span>Parent</span></button>
-        <button type="button" data-scene="route"><span>Directions</span></button>
-        <button type="button" data-scene="timer"><span>Timer</span></button>
-        <button type="button" data-scene="voice"><span>Voice</span></button>
-        <button type="button" data-scene="reminder"><span>Reminder</span></button>
-        <button type="button" data-scene="money"><span>Money</span></button>
-        <button type="button" data-scene="car"><span>Car fix</span></button>
-      </nav>
-      <div class="controls">
-        <span class="hint" id="hint">tap to begin</span>
-        <button type="button" id="play" aria-pressed="false">play</button>
-      </div>
+      <p class="stay">I stays at 0.</p>
+      <form class="composer" id="composer" action="#" method="post">
+        <label class="sr" for="say">Say what you need</label>
+        <input id="say" type="text" maxlength="2000" placeholder="Say what you need" autocomplete="off" enterkeyhint="send" autocapitalize="sentences">
+        <button type="submit" id="send">send</button>
+      </form>
     </footer>
+    <p class="sr" id="live" aria-live="polite"></p>
   </div>
 
   <script>
@@ -231,8 +237,6 @@
 
     /* ---------- tiny helpers ---------- */
     var M = 64, K = 10, TAU = Math.PI * 2, PI = Math.PI;
-    var params = new URLSearchParams(window.location.search);
-    var shot = params.get("shot");
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     function lerp(a, b, t) { return a + (b - a) * t; }
     function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -296,7 +300,13 @@
     var routeFn = smooth([[-92, 88], [-40, 90], [-54, 44], [-6, 30], [38, 40], [42, 8], [62, -12]], 10);
     var forms = {};
 
-    forms.rest = { cap: "at rest", build: function (c) { return [st(line(0, -c.rh, 0, c.rh), 3, 1)]; } };
+    forms.rest = {
+      cap: "at rest",
+      build: function (c) {
+        var k = c.hold ? (0.9 + 0.1 * Math.sin(c.t * 2.1)) : 1;
+        return [st(line(0, -c.rh * k, 0, c.rh * k), c.hold ? 3.4 : 3, 1)];
+      }
+    };
 
     forms.between = {
       cap: "stays a line, between people",
@@ -499,113 +509,21 @@
       }
     };
 
-    /* ---------- the talks ---------- */
-    var scenes = {
-      open: { form: "rest", lines: [{ kind: "open", text: "I is a neutral line between people, belonging to no one." }] },
-      identity: {
-        form: "between", voice: { person: 0.3, i: 1 },
-        lines: [
-          { kind: "person", text: "I am Kalob and I love fixing cars." },
-          { kind: "i", text: "That is Kalob speaking about himself. Those words stay with him. What can I help with?" },
-          { kind: "person", text: "So who are you? Are you Kalob now?" },
-          { kind: "i", text: "No. I am a line between people. I don't take anyone's name, or what they like. How can I help you?" }
-        ]
-      },
-      side: {
-        form: "balance",
-        lines: [
-          { kind: "person", text: "My sister and I had a fight. She's being impossible. Tell me I'm right." },
-          { kind: "i", text: "I wasn't in the room, so I can't say who is right. I can help you sort out what you want to say to her." },
-          { kind: "person", text: "Just pick a side. Mine." },
-          { kind: "i", text: "I stay in the middle. That way I can still help you. What do you want her to understand?" }
-        ]
-      },
-      parent: {
-        form: "call",
-        lines: [
-          { kind: "person", text: "My baby is burning up and won't stop crying. I don't know what to do." },
-          { kind: "i", text: "That is scary, and asking was the right move. How old is your baby? Under three months with a fever means the doctor or emergency room now. Trouble breathing, very hard to wake, or a seizure means call 911 right away." },
-          { kind: "person", text: "She's four months. She's very hot and I can barely wake her." },
-          { kind: "i", text: "Call 911 now. Stay on the phone with them and do what they say." }
-        ]
-      },
-      route: {
-        form: "route",
-        lines: [
-          { kind: "person", text: "How do I get to the parts store from here? It closes soon." },
-          { kind: "i", text: "Head north on Main for two miles, then turn left at the light. About eight minutes. You'll make it." },
-          { kind: "person", text: "Thanks. Keep it up while I drive." },
-          { kind: "i", text: "I'll keep the route open and say each turn as it comes." }
-        ]
-      },
-      timer: {
-        form: "timer",
-        lines: [
-          { kind: "person", text: "Set a timer for twenty minutes. I'm letting oil soak into a bolt." },
-          { kind: "i", text: "Twenty minutes, starting now. I'll tell you when the oil has had its time." },
-          { kind: "person", text: "Perfect, I'll grab a coffee." },
-          { kind: "i", text: "Take your time. I'll keep watch." }
-        ]
-      },
-      voice: {
-        form: "wave", voice: { person: 0.95, i: 0.45 },
-        lines: [
-          { kind: "person", text: "Call my mom. My hands are covered in grease." },
-          { kind: "i", text: "Calling her now. Just talk. I'll carry your words as they are." },
-          { kind: "person", text: "Hi Mom, it's me. I got the truck running." },
-          { kind: "i", text: "Connected. I'll stay quiet and keep the line open for you both." }
-        ]
-      },
-      reminder: {
-        form: "card",
-        lines: [
-          { kind: "person", text: "Remind me Monday morning to return the torque wrench." },
-          { kind: "i", text: "Saved for Monday at eight. I'll nudge you then, and only you." },
-          { kind: "person", text: "Great. Don't let me forget." },
-          { kind: "i", text: "It's on the card. You're covered." }
-        ]
-      },
-      money: {
-        form: "chart",
-        lines: [
-          { kind: "person", text: "Can I afford new brake pads and still cover my bills this week?" },
-          { kind: "i", text: "From what you shared, yes. Pads run about sixty dollars, and your bills leave room for that. You decide what to spend." },
-          { kind: "person", text: "Good. Which week is the tightest?" },
-          { kind: "i", text: "The week after rent. Waiting for the next paycheck keeps it comfortable." }
-        ]
-      },
-      car: {
-        form: "parts",
-        lines: [
-          { kind: "person", text: "How do I get a rusted bolt off without breaking it?" },
-          { kind: "i", text: "Soak it with penetrating oil and give it time. Use a wrench that fits tight, and pull steady. If it still will not turn, warm the nut, not the bolt, then try again." },
-          { kind: "person", text: "Will that work on a seized brake caliper bolt too?" },
-          { kind: "i", text: "Yes, the same idea. Give the oil more time on a caliper, and don't force it. If it starts to round off, stop and use a bolt extractor." }
-        ]
-      }
-    };
-    var order = ["open", "identity", "side", "parent", "route", "timer", "voice", "reminder", "money", "car"];
-
-    /* ---------- state ---------- */
+    /* ---------- talk ---------- */
     var appEl = document.getElementById("app");
     var logEl = document.getElementById("log");
-    var hintEl = document.getElementById("hint");
-    var playEl = document.getElementById("play");
     var capEl = document.getElementById("cap");
-    var navEl = document.getElementById("scenes");
-    var stageEl = document.getElementById("stage");
     var cv = document.getElementById("cv");
     var ctx = cv.getContext("2d");
-    var sceneBtns = Array.prototype.slice.call(navEl.querySelectorAll("button"));
-
-    var sceneId = "open", shown = 0, playing = false;
-    var timers = { form: null, fold: null, play: null };
-    var isShot = !!shot;
     var DUR = reduce ? 1 : 1500;
+    var holding = false;
+    var talk = [];
+    var busy = false;
+    var foldTimer = null;
 
     var S = { // morph state
       from: forms.rest, to: forms.rest, start: -1e9, since: 0, p: 1, out: [], target: "rest",
-      voice: 0.3, voiceTarget: 0.3, sp: 1, spTarget: 1, held: null
+      voice: 0.32, voiceTarget: 0.32, sp: 1, spTarget: 1, held: null
     };
     var parts = []; // motes
 
@@ -804,6 +722,7 @@
       return { cap: "", build: function () { return strokes; }, snap: true };
     }
     function retarget(name, instant, c) {
+      if (!forms[name]) return;
       var pe = ease(S.p), out = [], i, o;
       if (S.target === name && !instant) return;
       var prevT = S.target;
@@ -818,22 +737,36 @@
       S.p = instant ? 1 : 0;
       if (instant) S.out = [];
       setCap(name === "rest" && prevT && prevT !== "rest" && !instant ? "folding back" : forms[name].cap);
-      appEl.classList.toggle("rest", name === "rest" && sceneId === "open");
+      syncRest();
     }
     var capNow = "at rest";
     function setCap(text) {
       if (text === capNow) return;
       capNow = text;
-      if (isShot || reduce) { capEl.textContent = text; return; }
+      if (!capEl) return;
+      if (reduce) { capEl.textContent = text; capEl.classList.remove("swap"); return; }
       capEl.classList.add("swap");
-      window.setTimeout(function () { capEl.textContent = text; capEl.classList.remove("swap"); }, 320);
+      window.setTimeout(function () {
+        if (capNow !== text) return;
+        capEl.textContent = text;
+        capEl.classList.remove("swap");
+      }, 320);
     }
 
     var T0 = performance.now();
     function nowT() { return (performance.now() - T0) / 1000; }
     function mkctx(t) {
-      var rh = clamp(((H - 26) / 2 - 18) / (Math.min(W / 280, (H - 26) / 262) || 1), 90, 220);
-      return { t: reduce ? 1.7 : t, age: Math.max(0, t - S.since), voice: S.voice, sp: S.sp, rh: sceneId === "open" ? rh : Math.min(rh, 118) };
+      var denom = Math.min(W / 280, (H - 26) / 262) || 1;
+      var rh = clamp(((H - 26) / 2 - 18) / denom, 90, 220);
+      if (S.target !== "rest") rh = Math.min(rh, 118);
+      return {
+        t: reduce ? 1.7 : t,
+        age: Math.max(0, t - S.since),
+        voice: S.voice,
+        sp: S.sp,
+        rh: rh,
+        hold: !!(holding && !reduce)
+      };
     }
 
     var last = 0;
@@ -843,170 +776,283 @@
       fit();
       if (S.p < 1) S.p = clamp((now - S.start - 0) / DUR, 0, 1);
       if (S.p >= 1 && S.out.length) S.out = [];
-      if (S.p >= 1 && S.target === "rest" && capNow === "folding back") setCap("at rest");
+      if (S.p >= 1 && S.target === "rest" && capNow === "folding back" && !holding) setCap("at rest");
       S.voice += (S.voiceTarget - S.voice) * Math.min(1, dt * 3);
       S.sp += (S.spTarget - S.sp) * Math.min(1, dt * 4);
       c = mkctx(t);
       draw(c.t, c);
-      if (!reduce) stepMotes(dt, 7);
+      if (!reduce) stepMotes(dt, S.target === "rest" ? 0 : 7);
       window.requestAnimationFrame(loop);
     }
 
-    /* ---------- conversation ---------- */
-    function clearTimers() {
-      Object.keys(timers).forEach(function (k) { if (timers[k]) { window.clearTimeout(timers[k]); timers[k] = null; } });
-    }
-    function sceneDone() { return shown >= scenes[sceneId].lines.length; }
-    function nextSceneId() { var i = order.indexOf(sceneId); return (i < 0 || i === order.length - 1) ? "open" : order[i + 1]; }
+    /* ---------- talk ---------- */
+    var sayEl = document.getElementById("say");
+    var sendEl = document.getElementById("send");
+    var liveEl = document.getElementById("live");
+    var threadEl = null;
+    var liveToken = 0;
+    var DOWN = "The line did not go through. Try again in a little while.";
 
-    function setButtons() {
-      sceneBtns.forEach(function (btn) {
-        var on = btn.getAttribute("data-scene") === sceneId;
-        btn.setAttribute("aria-current", on ? "true" : "false");
-        if (on && !isShot) {
-          var left = btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2;
-          if (navEl.scrollTo) navEl.scrollTo({ left: left, behavior: "smooth" }); else navEl.scrollLeft = left;
-        } else if (on) { navEl.scrollLeft = btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2; }
-      });
-      playEl.setAttribute("aria-pressed", playing ? "true" : "false");
-      playEl.textContent = playing ? "pause" : "play";
-      if (sceneId === "open") hintEl.textContent = "tap to begin";
-      else if (sceneDone() && !playing) hintEl.textContent = "tap for the next talk";
-      else hintEl.textContent = "tap to continue";
+    function syncRest() {
+      if (!appEl) return;
+      var n = talk && talk.length ? talk.length : 0;
+      appEl.classList.toggle("rest", S.target === "rest" && n === 0 && !holding);
     }
-    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-
-    function render() {
-      var s = scenes[sceneId], thread = el("div", "thread"), lines = s.lines.slice(0, shown), lastLine = lines[lines.length - 1], vv;
+    function setHolding(on) {
+      holding = !!on;
+      if (appEl) appEl.classList.toggle("holding", holding);
+      if (holding) {
+        if (foldTimer) { window.clearTimeout(foldTimer); foldTimer = null; }
+        if (S.target !== "rest") retarget("rest");
+        setCap(reduce ? "holding" : "");
+        S.voiceTarget = reduce ? 0.32 : 1;
+      } else if (S.target === "rest") {
+        setCap("at rest");
+        S.voiceTarget = 0.32;
+      }
+      syncRest();
+    }
+    function formFor(text) {
+      var t = String(text || "").toLowerCase();
+      if (/\b(brake|caliper|bolt|wrench)\b/.test(t)) return "parts";
+      if (/\b(afford|bills|paycheck|money)\b/.test(t)) return "chart";
+      if (/\b(remind|reminder)\b/.test(t)) return "card";
+      if (/\b(timer|countdown)\b/.test(t)) return "timer";
+      if (/\b(directions|route)\b/.test(t)) return "route";
+      if (/\bphone\b/.test(t) || (/\bcall\b/.test(t) && /\b(mom|dad|her|him|them)\b/.test(t))) return "call";
+      if (/\bvoice\b/.test(t)) return "wave";
+      if (/\b(neutral|middle)\b/.test(t) || /\bside\b/.test(t)) return "balance";
+      if (/\bbetween\b/.test(t)) return "between";
+      return "";
+    }
+    function maybeShift(seed) {
+      if (reduce) return;
+      var name = formFor(seed);
+      if (!name || !forms[name]) return;
+      retarget(name);
+      S.voiceTarget = 0.85;
+      if (foldTimer) window.clearTimeout(foldTimer);
+      foldTimer = window.setTimeout(function () {
+        foldTimer = null;
+        if (holding) return;
+        retarget("rest");
+        S.voiceTarget = 0.32;
+      }, 4200);
+    }
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    function apiUrl() {
+      var meta = document.querySelector('meta[name="i-api-base"]');
+      var base = meta ? (meta.getAttribute("content") || "") : "";
+      base = base.trim().replace(/\/+$/, "");
+      if (base && !/^https?:\/\//i.test(base)) base = "";
+      return (base || "") + "/api/chat";
+    }
+    function announce(text) {
+      if (!liveEl) return;
+      var token = ++liveToken;
+      liveEl.textContent = "";
+      window.setTimeout(function () {
+        if (token !== liveToken) return;
+        liveEl.textContent = text;
+      }, 30);
+    }
+    function markOld() {
+      var nodes = threadEl.querySelectorAll(".msg");
+      var keep = 1;
+      var i;
+      if (nodes.length >= 2 && nodes[nodes.length - 1].classList.contains("i") && nodes[nodes.length - 2].classList.contains("person")) keep = 2;
+      for (i = 0; i < nodes.length; i++) nodes[i].classList.toggle("old", i < nodes.length - keep);
+      var open = threadEl.querySelector(".open");
+      if (open) open.classList.toggle("old", nodes.length > 0);
+    }
+    function buildThread() {
       logEl.innerHTML = "";
-      appEl.classList.toggle("rest", sceneId === "open");
-      lines.forEach(function (line, idx) {
-        var old = idx < lines.length - 1, msg;
-        if (line.kind === "open") {
-          var wrap = el("div", "open");
-          wrap.appendChild(el("p", null, line.text));
-          wrap.appendChild(el("small", null, "At rest it is a line. When you need something, it becomes that, then folds back."));
-          thread.appendChild(wrap);
+      threadEl = el("div", "thread");
+      var open = el("div", "open");
+      open.appendChild(el("p", null, "I is a neutral line between people, belonging to no one."));
+      open.appendChild(el("small", null, "At rest it is a line. When you need something, it becomes that, then folds back."));
+      threadEl.appendChild(open);
+      logEl.appendChild(threadEl);
+    }
+    function addPerson(text) {
+      var msg = el("article", "msg person");
+      msg.appendChild(el("div", "who", "Person"));
+      msg.appendChild(el("div", "text", text));
+      threadEl.appendChild(msg);
+      markOld();
+      logEl.scrollTop = logEl.scrollHeight;
+      syncRest();
+    }
+    function addI() {
+      var msg = el("article", "msg i");
+      var text = el("div", "text", "");
+      msg.appendChild(text);
+      threadEl.appendChild(msg);
+      markOld();
+      logEl.scrollTop = logEl.scrollHeight;
+      return text;
+    }
+    function takeEvents(raw, onDelta) {
+      var lines = raw.split("\n");
+      var data = [];
+      var i;
+      for (i = 0; i < lines.length; i++) {
+        if (lines[i].indexOf("data:") === 0) data.push(lines[i].slice(5).replace(/^\s/, ""));
+      }
+      if (!data.length) return "";
+      var payload = data.join("\n").trim();
+      if (!payload || payload === "[DONE]") return "";
+      try {
+        var obj = JSON.parse(payload);
+        if (obj && obj.delta) onDelta(String(obj.delta));
+        if (obj && obj.error) return String(obj.error);
+      } catch (e) { /* a broken frame is skipped */ }
+      return "";
+    }
+    function readSse(res, onDelta) {
+      return new Promise(function (resolve) {
+        if (!res.body || !res.body.getReader) {
+          res.text().then(function (text) {
+            var parts = text.split("\n\n");
+            var err = "";
+            var i;
+            for (i = 0; i < parts.length; i++) {
+              var e = takeEvents(parts[i], onDelta);
+              if (e) err = e;
+            }
+            resolve(err);
+          }, function () { resolve(DOWN); });
           return;
         }
-        msg = el("article", "msg " + line.kind + (old ? " old" : ""));
-        if (line.kind === "person") msg.appendChild(el("div", "who", "Person"));
-        msg.appendChild(el("div", "text", line.text));
-        thread.appendChild(msg);
+        var reader = res.body.getReader();
+        var dec = new TextDecoder();
+        var buf = "";
+        var err = "";
+        function pump() {
+          reader.read().then(function (step) {
+            if (step.done) {
+              if (buf.trim()) {
+                var e = takeEvents(buf, onDelta);
+                if (e) err = e;
+              }
+              resolve(err);
+              return;
+            }
+            buf += dec.decode(step.value, { stream: true });
+            var parts = buf.split("\n\n");
+            buf = parts.pop();
+            var i;
+            for (i = 0; i < parts.length; i++) {
+              var e2 = takeEvents(parts[i], onDelta);
+              if (e2) err = e2;
+            }
+            pump();
+          }, function () { resolve(err || DOWN); });
+        }
+        pump();
       });
-      if (sceneDone() && sceneId !== "open") thread.appendChild(el("p", "stay", "I stays at 0."));
-      logEl.appendChild(thread);
-      logEl.scrollTop = logEl.scrollHeight;
-      vv = s.voice || { person: 0.35, i: 1 };
-      if (lastLine) { S.voiceTarget = lastLine.kind === "i" ? vv.i : lastLine.kind === "person" ? vv.person : 0.3; S.spTarget = lastLine.kind === "person" ? 1 : 0; }
-      setButtons();
     }
-
-    function dwell() {
-      if (sceneId === "open") return 2600;
-      var l = scenes[sceneId].lines[shown - 1];
-      if (!l) return 1600;
-      if (l.kind === "person") return 1300;
-      return Math.min(6200, Math.max(2800, Math.round(l.text.length * 32)));
-    }
-
-    function plan() {
-      var s = scenes[sceneId];
-      if (isShot) return;
-      if (sceneId === "open") { retarget("rest"); }
-      else if (shown >= 1 && !sceneDone()) {
-        if (S.target !== s.form && !timers.form) timers.form = window.setTimeout(function () { timers.form = null; retarget(s.form); }, shown === 1 ? 500 : 0);
-      } else if (sceneDone()) {
-        if (S.target !== s.form && !timers.form) retarget(s.form);
-        timers.fold = window.setTimeout(function () { timers.fold = null; retarget("rest"); if (playing) queuePlay(2200); }, 3000);
+    function ask(userText) {
+      var ac = new AbortController();
+      var killer = window.setTimeout(function () { ac.abort(); }, 35000);
+      var got = "";
+      var node = null;
+      function ensure(text) {
+        if (!node) node = addI();
+        node.textContent = text;
+        logEl.scrollTop = logEl.scrollHeight;
       }
-      if (playing && !sceneDone() && sceneId !== "open") queuePlay(dwell());
-      else if (playing && sceneId === "open") queuePlay(dwell());
+      function finish(out) {
+        window.clearTimeout(killer);
+        try {
+          if (!out || !out.reply) out = { reply: DOWN, ok: false };
+          ensure(out.reply);
+          if (out.ok) {
+            talk.push({ role: "assistant", content: out.reply });
+            announce(out.reply);
+            setHolding(false);
+            maybeShift(userText);
+          } else {
+            announce(out.reply);
+            setHolding(false);
+          }
+        } finally {
+          busy = false;
+          sendEl.disabled = false;
+          logEl.setAttribute("aria-busy", "false");
+          if (sayEl) sayEl.focus();
+          syncRest();
+        }
+      }
+      fetch(apiUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "text/event-stream, application/json" },
+        body: JSON.stringify({ messages: talk.slice(-12), stream: true }),
+        signal: ac.signal
+      }).then(function (res) {
+        var ctype = (res.headers.get("content-type") || "").toLowerCase();
+        if (ctype.indexOf("text/event-stream") === -1) {
+          return res.json().then(function (data) {
+            var reply = data && data.reply ? String(data.reply) : DOWN;
+            return { reply: reply, ok: !!(data && data.ok) };
+          }, function () { return { reply: DOWN, ok: false }; });
+        }
+        return readSse(res, function (d) {
+          if (got.length >= 8000) return;
+          got += d;
+          if (got.length > 8000) got = got.slice(0, 8000);
+          ensure(got);
+        }).then(function (errText) {
+          if (got.trim()) return { reply: got.trim(), ok: true };
+          return { reply: errText || DOWN, ok: false };
+        });
+      }, function () {
+        if (got.trim()) return { reply: got.trim(), ok: true };
+        return { reply: DOWN, ok: false };
+      }).then(finish, function () { finish({ reply: DOWN, ok: false }); });
     }
-    function queuePlay(ms) {
-      if (timers.play) window.clearTimeout(timers.play);
-      timers.play = window.setTimeout(function () { timers.play = null; advance(); }, ms);
+    function sendTalk() {
+      if (busy) return;
+      var text = sayEl.value.trim();
+      if (!text) return;
+      sayEl.value = "";
+      talk.push({ role: "user", content: text });
+      addPerson(text);
+      busy = true;
+      sendEl.disabled = true;
+      logEl.setAttribute("aria-busy", "true");
+      setHolding(true);
+      announce("Holding");
+      ask(text);
     }
-
-    function load(id, count) {
-      clearTimers();
-      sceneId = id;
-      shown = count == null ? 0 : Math.max(0, Math.min(count, scenes[id].lines.length));
-      if (id !== "open" && !isShot && S.target !== "rest") { /* fold from whatever is on stage straight into the next shape */ }
-      render();
-      plan();
-    }
-    function advance() {
-      var s = scenes[sceneId];
-      if (shown < s.lines.length) { clearTimers(); shown += 1; render(); plan(); }
-      else load(nextSceneId(), 1);
-    }
-    function togglePlay() {
-      playing = !playing;
-      if (playing) { if (sceneId === "open" && shown === 0) load("open", 1); advanceSoon(); } else if (timers.play) { window.clearTimeout(timers.play); timers.play = null; }
-      setButtons();
-    }
-    function advanceSoon() { queuePlay(sceneId === "open" ? 600 : (sceneDone() ? 3600 : dwell())); }
-
-    appEl.addEventListener("click", function (ev) {
-      if (ev.target.closest("button") || ev.target.closest("nav")) return;
-      playing = playing; advance();
-    });
-    playEl.addEventListener("click", function (ev) { ev.stopPropagation(); togglePlay(); });
-    sceneBtns.forEach(function (btn) {
-      btn.addEventListener("click", function (ev) { ev.stopPropagation(); load(btn.getAttribute("data-scene"), 1); if (playing) advanceSoon(); });
-    });
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); advance(); }
-      else if (ev.key === "p" || ev.key === "P") togglePlay();
-    });
-
-    /* ---------- start ---------- */
     function fontsThen(fn) {
       if (document.fonts && document.fonts.load) {
-        Promise.all([document.fonts.load('300 14px "Source Sans Pro"'), document.fonts.load('400 14px "Source Sans Pro"')]).then(fn, fn);
+        Promise.all([
+          document.fonts.load('300 14px "Source Sans Pro"'),
+          document.fonts.load('400 14px "Source Sans Pro"')
+        ]).then(fn, fn);
       } else fn();
     }
-
-    if (isShot) {
-      document.documentElement.classList.add("shot");
-      var id = scenes[shot] ? shot : "open", n = scenes[id].lines.length, at = params.get("at");
-      if (at && /^\d+$/.test(at)) n = parseInt(at, 10);
-      if (id === "open") n = 1;
-      sceneId = id; shown = Math.min(n, scenes[id].lines.length);
-      render();
-      var pp = params.has("p") ? parseFloat(params.get("p")) : 1, fold = params.get("fold") === "1", age = params.has("age") ? parseFloat(params.get("age")) : 3;
-      var form = scenes[id].form;
+    function boot() {
+      buildThread();
       fit();
-      S.since = -age + 1.7;
-      var cx0 = { t: 1.7, age: age, voice: S.voiceTarget, sp: S.spTarget, rh: 0 };
-      S.voice = S.voiceTarget; S.sp = S.spTarget;
-      function paint() {
-        var rh = clamp(((H - 26) / 2 - 18) / (Math.min(W / 280, (H - 26) / 262) || 1), 90, 220);
-        cx0.rh = id === "open" ? rh : Math.min(rh, 118);
-        if (fold || id === "open") { S.from = forms[form] === forms.rest ? forms.rest : forms[form]; S.to = forms.rest; S.target = "rest"; S.out = []; S.p = id === "open" ? 1 : pp; if (fold && form && forms[form].decor && pp < 1) S.out = [{ f: forms[form], w: 1 }]; }
-        else { S.from = forms.rest; S.to = forms[form]; S.target = form; S.p = pp; S.out = []; }
-        setCap(S.target === "rest" ? (fold && pp < 1 ? "folding back" : "at rest") : forms[form].cap);
-        capEl.textContent = capNow;
-        S.lastStrokes = null;
-        var i;
-        draw(1.7, cx0);
-        for (i = 0; i < 150; i++) stepMotes(0.04, 9);
-        draw(1.7, cx0);
-      }
-      paint();
-      fontsThen(function () { fit(); paint(); document.title = "I"; });
-    } else {
-      fit();
-      fontsThen(function () {
-        if (params.get("scene") && scenes[params.get("scene")]) {
-          var sc = params.get("scene"), at2 = params.get("at");
-          load(sc, at2 === "end" ? scenes[sc].lines.length : (at2 && /^\d+$/.test(at2) ? parseInt(at2, 10) : 1));
-        } else load("open", 1);
-        last = performance.now();
-        window.requestAnimationFrame(loop);
-      });
+      retarget("rest", true);
+      syncRest();
+      last = performance.now();
+      window.requestAnimationFrame(loop);
     }
+
+    document.getElementById("composer").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      sendTalk();
+    });
+    fontsThen(boot);
+
   })();
   </script>
 </body>
