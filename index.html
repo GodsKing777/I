@@ -76,8 +76,7 @@
       transition: flex-grow 0.9s cubic-bezier(.4,0,.2,1);
     }
     .app.rest .stage { flex: 1 1 auto; min-height: 0; }
-    .app.rest .log,
-    .app.rest:not(.composing) footer { display: none; }
+    .app.rest .log { display: none; }
     #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); }
 
     .log {
@@ -119,7 +118,18 @@
     .msg.old { animation: none; }
     @media (prefers-reduced-motion: reduce) { .msg { animation: none; } .stage { transition: none; } }
 
-    footer { flex: 0 0 auto; padding-top: 4px; display: flex; flex-direction: column; }
+    footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      padding: 0 28px;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
     .sr {
       position: absolute;
       width: 1px;
@@ -131,22 +141,23 @@
       white-space: nowrap;
       border: 0;
     }
-    .composer { display: flex; align-items: center; gap: 14px; }
+    .composer { width: 100%; pointer-events: auto; }
     .composer input {
-      flex: 1 1 auto;
-      min-width: 0;
+      width: 100%;
       background: transparent;
       border: 0;
       border-radius: 0;
-      color: var(--paper);
+      color: transparent;
+      caret-color: transparent;
       font: inherit;
-      font-weight: 400;
-      font-size: 16px;
-      line-height: 1.4;
-      padding: 10px 0;
-      min-height: 44px;
-      caret-color: var(--white);
+      font-weight: 300;
+      font-size: 24px;
+      line-height: 1.35;
+      padding: 8px 0;
+      min-height: 48px;
+      text-align: center;
     }
+    .app.composing .composer input { color: var(--paper); caret-color: var(--white); }
     .composer input:focus { outline: none; }
 
     @media (min-width: 800px) {
@@ -548,7 +559,15 @@
       }
       syncRest();
     }
-    function showCompose() { appEl.classList.add("composing"); }
+    function placeField() {
+      var footer = document.querySelector("footer");
+      if (!footer || !appEl) return;
+      var box = appEl.getBoundingClientRect();
+      var vv = window.visualViewport;
+      var mid = vv ? vv.offsetTop + vv.height / 2 : window.innerHeight / 2;
+      footer.style.top = Math.max(24, mid - box.top) + "px";
+    }
+    function showCompose() { appEl.classList.add("composing"); placeField(); }
     function hideCompose() {
       if (busy || (sayEl && sayEl.value.trim()) || (talk && talk.length)) return;
       appEl.classList.remove("composing");
@@ -747,6 +766,7 @@
       fit();
       retarget("rest", true);
       syncRest();
+      placeField();
       last = performance.now();
       window.requestAnimationFrame(loop);
     }
@@ -758,10 +778,15 @@
     sayEl.addEventListener("focus", showCompose);
     sayEl.addEventListener("blur", function () { window.setTimeout(hideCompose, 80); });
     appEl.addEventListener("click", function (ev) {
-      if (ev.target.closest && ev.target.closest("input, form, .msg")) return;
+      if (ev.target.closest && ev.target.closest("input")) return;
       showCompose();
       sayEl.focus();
     });
+    window.addEventListener("resize", placeField);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", placeField);
+      window.visualViewport.addEventListener("scroll", placeField);
+    }
     document.addEventListener("keydown", function (ev) {
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       if (document.activeElement === sayEl) {
