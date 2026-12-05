@@ -323,7 +323,7 @@ test('http server serves the page and answers a missing or mocked key', async ()
     const page = await fetch('http://127.0.0.1:' + quietPort + '/');
     const html = await page.text();
     assert.equal(page.status, 200);
-    assert.match(html, /belonging to no one/);
+    assert.match(html, /id="cv"/);
     assert.match(html, /Say what you need/);
     const hidden = await fetch('http://127.0.0.1:' + quietPort + '/.env');
     assert.equal(hidden.status, 404);
@@ -371,7 +371,8 @@ test('the page keeps the mark and does not carry the recorded personal talks', (
   assert.match(html, /i-api-base/);
   assert.match(html, /SourceSansPro-Regular\.ttf/);
   assert.match(html, /texture\.jpg/);
-  assert.match(html, /I stays at 0\./);
+  assert.equal(html.includes("I stays at 0."), false);
+  assert.equal(html.includes(">0<"), false);
   assert.equal(html.includes('XAI_API_KEY'), false);
   assert.equal(html.includes('love fixing'), false);
   assert.equal(html.includes('My sister'), false);
