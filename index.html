@@ -262,37 +262,56 @@
     };
 
     /* ---------- the opening of the line ---------- */
-    var CINE = { on: false, start: 0, text: "", kind: "words", words: [] };
+    var CINE = { on: false, start: 0, text: "", reading: "words", vision: null };
     function cineAge() { return (performance.now() - CINE.start) / 1000; }
-    function isKalobIntro(text) {
-      var t = String(text || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
-      return /\bhello\b/.test(t) && /\bmy name is kalob\b/.test(t);
+    function plainWords(text) {
+      return String(text || "").split(/\s+/).filter(Boolean).slice(0, 14);
+    }
+    function offeredName(text) {
+      var found = String(text || "").match(/\bmy name is\s+([A-Za-z][A-Za-z'-]*)/i);
+      return found ? found[1] : "";
+    }
+    function baseVision(text) {
+      return { flying: plainWords(text), worlds: false, lines: [] };
+    }
+    /* Readings are evolutions. The opening does not belong to any one of them. */
+    var readings = [
+      {
+        id: "introduction",
+        match: function (text) { return !!offeredName(text); },
+        vision: function (text) {
+          return { flying: plainWords(text), worlds: true, lines: ["Hello " + offeredName(text)] };
+        }
+      }
+    ];
+    function readVision(text) {
+      var i;
+      for (i = 0; i < readings.length; i++) {
+        if (readings[i].match(text)) return { id: readings[i].id, vision: readings[i].vision(text) };
+      }
+      return { id: "words", vision: baseVision(text) };
     }
     function cineLength() {
       if (reduce) return 2.4;
-      return CINE.kind === "kalob" ? 16.4 : 12.2;
+      return CINE.vision && CINE.vision.worlds ? 16.4 : 12.2;
     }
     function beginCinema(text) {
+      var read = readVision(text);
       CINE.on = true;
       CINE.start = performance.now();
       CINE.text = text;
-      CINE.kind = isKalobIntro(text) ? "kalob" : "words";
-      CINE.words = String(text).split(/\s+/).filter(Boolean).slice(0, 14);
+      CINE.reading = read.id;
+      CINE.vision = read.vision;
       if (appEl) appEl.classList.add("cinema");
       document.documentElement.classList.add("cinema");
+      document.documentElement.setAttribute("data-reading", read.id);
       fit();
     }
     function endCinema() {
       if (!CINE.on) return;
-      var kind = CINE.kind;
       CINE.on = false;
       if (appEl) appEl.classList.remove("cinema");
       document.documentElement.classList.remove("cinema");
-      if (kind === "kalob") {
-        busy = false;
-        if (logEl) logEl.setAttribute("aria-busy", "false");
-        setHolding(false);
-      }
       syncRest();
       fit();
     }
@@ -394,8 +413,8 @@
       } else {
         extendT = clamp(age / 3.4, 0, 1);
         partT = clamp((age - 3.4) / 2.8, 0, 1);
-        revealT = clamp((age - 6.2) / (CINE.kind === "kalob" ? 7.6 : 3.6), 0, 1);
-        foldT = clamp((age - (CINE.kind === "kalob" ? 13.8 : 9.8)) / 2.4, 0, 1);
+        revealT = clamp((age - 6.2) / (CINE.vision && CINE.vision.worlds ? 7.6 : 3.6), 0, 1);
+        foldT = clamp((age - (CINE.vision && CINE.vision.worlds ? 13.8 : 9.8)) / 2.4, 0, 1);
       }
       ee = ease(extendT);
       pe = ease(partT);
@@ -424,32 +443,23 @@
         ctx.beginPath();
         ctx.rect(xL + 6, y0, xR - xL - 12, Math.max(0, y1 - y0));
         ctx.clip();
-        if (CINE.kind === "kalob") {
-          drawWorlds(revealT, xL, xR, y0, y1);
-          greet = clamp((revealT - 0.5) / 0.2, 0, 1);
-          drawFlying([
-            { t: "hello", lane: 0.14 },
-            { t: "my", lane: 0.24 },
-            { t: "name", lane: 0.34 },
-            { t: "is", lane: 0.2 },
-            { t: "Kalob", lane: 0.3 },
-            { t: "Minecraft", lane: 0.46 }
-          ], revealT, xL, xR, y0, y1, 1 - greet * 0.85);
-          if (greet > 0) {
-            ctx.save();
-            ctx.globalCompositeOperation = "source-over";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.font = '300 ' + Math.round(Math.min(36, W * 0.078)) + 'px "Source Sans Pro", sans-serif';
-            ctx.fillStyle = "rgba(255,255,255," + greet + ")";
-            ctx.shadowColor = "rgba(255,255,255,0.95)";
-            ctx.shadowBlur = 24;
-            ctx.fillText("Hello Kalob,", (xL + xR) / 2, y0 + (y1 - y0) * 0.36);
-            ctx.fillText("I am You!", (xL + xR) / 2, y0 + (y1 - y0) * 0.44);
-            ctx.restore();
+        var vision = CINE.vision || baseVision(CINE.text);
+        greet = vision.lines.length ? clamp((revealT - 0.5) / 0.2, 0, 1) : 0;
+        if (vision.worlds) drawWorlds(revealT, xL, xR, y0, y1);
+        drawFlying(vision.flying, revealT, xL, xR, y0, y1, 1 - greet * 0.85);
+        if (greet > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = '300 ' + Math.round(Math.min(36, W * 0.078)) + 'px "Source Sans Pro", sans-serif';
+          ctx.fillStyle = "rgba(255,255,255," + greet + ")";
+          ctx.shadowColor = "rgba(255,255,255,0.95)";
+          ctx.shadowBlur = 24;
+          for (var li = 0; li < vision.lines.length; li++) {
+            ctx.fillText(vision.lines[li], (xL + xR) / 2, y0 + (y1 - y0) * (0.4 + (li - (vision.lines.length - 1) / 2) * 0.08));
           }
-        } else {
-          drawFlying(CINE.words, revealT, xL, xR, y0, y1);
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -950,12 +960,6 @@
       busy = true;
       logEl.setAttribute("aria-busy", "true");
       beginCinema(text);
-      if (CINE.kind === "kalob") {
-        addI().textContent = "Hello Kalob, I am You!";
-        talk.push({ role: "assistant", content: "Hello Kalob, I am You!" });
-        announce("Hello Kalob, I am You!");
-        return;
-      }
       setHolding(true);
       announce("Holding");
       ask(text);
