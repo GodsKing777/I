@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#131210">
-  <!-- Empty means this host. Set an origin, with no path, to call another deployment. -->
-  <meta name="i-api-base" content="">
+  <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="I">
@@ -178,15 +176,12 @@
       <canvas id="cv" aria-label="I"></canvas>
     </section>
 
-    <main class="log" id="log" aria-label="Talk"></main>
-
     <footer>
       <form class="composer" id="composer" action="#" method="post">
         <label class="sr" for="say">Say what you need</label>
         <input id="say" type="text" maxlength="2000" autocomplete="off" enterkeyhint="send" autocapitalize="sentences">
       </form>
     </footer>
-    <p class="sr" id="live" aria-live="polite"></p>
   </div>
 
   <script>
@@ -521,14 +516,11 @@
 
     /* ---------- talk ---------- */
     var appEl = document.getElementById("app");
-    var logEl = document.getElementById("log");
     var capEl = document.getElementById("cap");
     var cv = document.getElementById("cv");
     var ctx = cv.getContext("2d");
     var DUR = reduce ? 1 : 1500;
     var holding = false;
-    var talk = [];
-    var busy = false;
     var foldTimer = null;
 
     var S = { // morph state
@@ -799,15 +791,10 @@
 
     /* ---------- talk ---------- */
     var sayEl = document.getElementById("say");
-    var liveEl = document.getElementById("live");
-    var threadEl = null;
-    var liveToken = 0;
-    var DOWN = "The line did not go through. Try again in a little while.";
 
     function syncRest() {
       if (!appEl) return;
-      var n = talk && talk.length ? talk.length : 0;
-      appEl.classList.toggle("rest", S.target === "rest" && n === 0 && !holding);
+      appEl.classList.toggle("rest", S.target === "rest" && !holding);
     }
     function setHolding(on) {
       holding = !!on;
@@ -833,176 +820,8 @@
     }
     function showCompose() { appEl.classList.add("composing"); placeField(); }
     function hideCompose() {
-      if (busy || (sayEl && sayEl.value.trim()) || (talk && talk.length)) return;
+      if (sayEl && sayEl.value.trim()) return;
       appEl.classList.remove("composing");
-    }
-    function el(tag, cls, text) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;
-      return n;
-    }
-    function apiUrl() {
-      var meta = document.querySelector('meta[name="i-api-base"]');
-      var base = meta ? (meta.getAttribute("content") || "") : "";
-      base = base.trim().replace(/\/+$/, "");
-      if (base && !/^https?:\/\//i.test(base)) base = "";
-      return (base || "") + "/api/chat";
-    }
-    function announce(text) {
-      if (!liveEl) return;
-      var token = ++liveToken;
-      liveEl.textContent = "";
-      window.setTimeout(function () {
-        if (token !== liveToken) return;
-        liveEl.textContent = text;
-      }, 30);
-    }
-    function markOld() {
-      var nodes = threadEl.querySelectorAll(".msg");
-      var keep = 1;
-      var i;
-      if (nodes.length >= 2 && nodes[nodes.length - 1].classList.contains("i") && nodes[nodes.length - 2].classList.contains("person")) keep = 2;
-      for (i = 0; i < nodes.length; i++) nodes[i].classList.toggle("old", i < nodes.length - keep);
-    }
-    function buildThread() {
-      logEl.innerHTML = "";
-      threadEl = el("div", "thread");
-      logEl.appendChild(threadEl);
-    }
-    function addPerson(text) {
-      var msg = el("article", "msg person");
-      msg.appendChild(el("div", "text", text));
-      threadEl.appendChild(msg);
-      markOld();
-      logEl.scrollTop = logEl.scrollHeight;
-      syncRest();
-    }
-    function addI() {
-      var msg = el("article", "msg i");
-      var text = el("div", "text", "");
-      msg.appendChild(text);
-      threadEl.appendChild(msg);
-      markOld();
-      logEl.scrollTop = logEl.scrollHeight;
-      return text;
-    }
-    function takeEvents(raw, onDelta) {
-      var lines = raw.split("\n");
-      var data = [];
-      var i;
-      for (i = 0; i < lines.length; i++) {
-        if (lines[i].indexOf("data:") === 0) data.push(lines[i].slice(5).replace(/^\s/, ""));
-      }
-      if (!data.length) return "";
-      var payload = data.join("\n").trim();
-      if (!payload || payload === "[DONE]") return "";
-      try {
-        var obj = JSON.parse(payload);
-        if (obj && obj.delta) onDelta(String(obj.delta));
-        if (obj && obj.error) return String(obj.error);
-      } catch (e) { /* a broken frame is skipped */ }
-      return "";
-    }
-    function readSse(res, onDelta) {
-      return new Promise(function (resolve) {
-        if (!res.body || !res.body.getReader) {
-          res.text().then(function (text) {
-            var parts = text.split("\n\n");
-            var err = "";
-            var i;
-            for (i = 0; i < parts.length; i++) {
-              var e = takeEvents(parts[i], onDelta);
-              if (e) err = e;
-            }
-            resolve(err);
-          }, function () { resolve(DOWN); });
-          return;
-        }
-        var reader = res.body.getReader();
-        var dec = new TextDecoder();
-        var buf = "";
-        var err = "";
-        function pump() {
-          reader.read().then(function (step) {
-            if (step.done) {
-              if (buf.trim()) {
-                var e = takeEvents(buf, onDelta);
-                if (e) err = e;
-              }
-              resolve(err);
-              return;
-            }
-            buf += dec.decode(step.value, { stream: true });
-            var parts = buf.split("\n\n");
-            buf = parts.pop();
-            var i;
-            for (i = 0; i < parts.length; i++) {
-              var e2 = takeEvents(parts[i], onDelta);
-              if (e2) err = e2;
-            }
-            pump();
-          }, function () { resolve(err || DOWN); });
-        }
-        pump();
-      });
-    }
-    function ask(userText) {
-      var ac = new AbortController();
-      var killer = window.setTimeout(function () { ac.abort(); }, 35000);
-      var got = "";
-      var node = null;
-      function ensure(text) {
-        if (!node) node = addI();
-        node.textContent = text;
-        logEl.scrollTop = logEl.scrollHeight;
-      }
-      function finish(out) {
-        window.clearTimeout(killer);
-        try {
-          if (!out || !out.reply) out = { reply: DOWN, ok: false };
-          ensure(out.reply);
-          if (out.ok) {
-            talk.push({ role: "assistant", content: out.reply });
-            announce(out.reply);
-            setHolding(false);
-          } else {
-            announce(out.reply);
-            setHolding(false);
-          }
-        } finally {
-          busy = false;
-          logEl.setAttribute("aria-busy", "false");
-          if (sayEl) sayEl.focus();
-          syncRest();
-        }
-      }
-      fetch(apiUrl(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "text/event-stream, application/json" },
-        body: JSON.stringify({ messages: talk.slice(-12), stream: true }),
-        signal: ac.signal
-      }).then(function (res) {
-        var ctype = (res.headers.get("content-type") || "").toLowerCase();
-        if (ctype.indexOf("text/event-stream") === -1) {
-          return res.json().then(function (data) {
-            var reply = data && data.reply ? String(data.reply) : DOWN;
-            return { reply: reply, ok: !!(data && data.ok) };
-          }, function () { return { reply: DOWN, ok: false }; });
-        }
-        return readSse(res, function (d) {
-          if (got.length >= 8000) return;
-          got += d;
-          if (got.length > 8000) got = got.slice(0, 8000);
-          ensure(got);
-        }).then(function (errText) {
-          if (got.trim()) return { reply: got.trim(), ok: true };
-          return { reply: errText || DOWN, ok: false };
-        });
-      }, function () {
-        if (got.trim()) return { reply: got.trim(), ok: true };
-        return { reply: DOWN, ok: false };
-      }).then(finish, function () { finish({ reply: DOWN, ok: false }); });
     }
     function sendTalk() {
       if (CINE.on) return;
@@ -1022,7 +841,6 @@
       } else fn();
     }
     function boot() {
-      buildThread();
       fit();
       retarget("rest", true);
       syncRest();

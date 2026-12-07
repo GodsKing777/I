@@ -3,7 +3,6 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { createChatApp } = require('./lib/chat');
 
 const ROOT = path.resolve(__dirname);
 const TYPES = {
@@ -32,33 +31,17 @@ function safeFile(urlPath) {
   return file;
 }
 
-function createServer(options) {
-  const app = createChatApp(options || { env: process.env });
+function createServer() {
   const server = http.createServer((req, res) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.statusCode = 405;
+      res.end();
+      return;
+    }
     const host = req.headers.host || '127.0.0.1';
     let url;
     try { url = new URL(req.url, 'http://' + host); } catch (_) {
       res.statusCode = 400;
-      res.end();
-      return;
-    }
-    if (url.pathname === '/api/chat') {
-      app.vercel(req, res).catch(() => {
-        console.error('chat failed');
-        if (!res.writableEnded) {
-          res.statusCode = 503;
-          res.setHeader('Content-Type', 'application/json; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-store');
-          res.end(JSON.stringify({
-            ok: false,
-            reply: 'The line did not go through. Try again in a little while.'
-          }));
-        }
-      });
-      return;
-    }
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.statusCode = 405;
       res.end();
       return;
     }
@@ -88,7 +71,7 @@ function createServer(options) {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 8787;
-  const server = createServer({ env: process.env });
+  const server = createServer();
   server.listen(port, '127.0.0.1', () => {
     console.log('I listening on http://127.0.0.1:' + port);
   });

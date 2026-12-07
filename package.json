@@ -5,6 +5,6 @@
   },
   "scripts": {
     "start": "node dev-server.js",
-    "test": "node --test test/chat.test.js"
+    "test": "node --test test/page.test.js"
   }
 }
